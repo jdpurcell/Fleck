@@ -12,8 +12,14 @@ if [[ ${BRISA_UNIVERSAL:-1} == 1 ]]; then
 else
   architectures=()
 fi
-swift build -c release $architectures
-products=$(swift build -c release $architectures --show-bin-path)
+# Swift's universal build can record the deployment target as the SDK version,
+# which makes AppKit use legacy styling. Keep these two versions distinct.
+sdk_path=$(xcrun --sdk macosx --show-sdk-path)
+sdk_version=$(xcrun --sdk macosx --show-sdk-version)
+build_options=(--sdk "$sdk_path"
+  -Xlinker -platform_version -Xlinker macos -Xlinker 13.0 -Xlinker "$sdk_version")
+swift build -c release $architectures $build_options
+products=$(swift build -c release $architectures $build_options --show-bin-path)
 
 rm -rf $app
 mkdir -p $app/Contents/MacOS $app/Contents/Resources
