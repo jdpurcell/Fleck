@@ -62,7 +62,7 @@ _brisa_git_ready() {
   [[ $descriptor == $_brisa_git_fd ]] && _brisa_git_fd=
   _brisa_git_parse "$output"
   _brisa_prompt_build
-  zle && zle reset-prompt
+  zle && zle reset-prompt -f nolast
 }
 
 _brisa_git_start() {

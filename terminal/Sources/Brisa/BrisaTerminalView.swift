@@ -15,7 +15,9 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         var commandIsRunning = false
         var isAtPrompt = false
         var runningCommand = ""
-        var promptStart: (col: Int, row: Int)?
+        var promptStart: (col: Int, row: Int, scrollRow: Int, columns: Int)?
+        var continuationStarts: [Int: Int] = [:]
+        var inputScalars: [Unicode.Scalar]?
         var clipboardReadIsAllowed = false
         var pendingFullCommand: String?
         var commands: [CommandRecord] = []
@@ -67,8 +69,18 @@ final class BrisaTerminalView: LocalProcessTerminalView {
     }
 
     nonisolated var lastCommand: CommandRecord? { withState { $0.commands.last } }
+    nonisolated var shellInputSnapshot: String? {
+        withState { $0.inputScalars.map { String(String.UnicodeScalarView($0)) } }
+    }
 
-    private var mouseDownLocation: NSPoint?
+    private var mouseDownEvent: NSEvent?
+    private var mouseDownTrimmedLines: Int?
+    private var mouseDownViewportTopRow: Int?
+    private var mouseDownSelectsAllShellInput = false
+    private var mouseDownExtendsShellSelection = false
+    private var mouseDownTokenRange: (start: Position, end: Position)?
+    // Editing accepted continuation lines can move the input before the third click.
+    private var lastDoubleClickSelectedShellInput = false
     private var wasFocusedOnMouseDown = false
 
     nonisolated private func withState<Value>(_ body: (inout ShellState) -> Value) -> Value {
@@ -118,6 +130,14 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         guard terminalReference !== source else { return }
         terminalReference = source
         source.registerOscHandler(code: BrisaTerminalView.shellIntegrationCode) { [weak self] payload in
+            if payload.starts(with: "input;".utf8) {
+                guard payload.count <= 65_536 else {
+                    self?.handleShellIntegration("input-invalid")
+                    return
+                }
+                self?.handleShellIntegration(String(decoding: payload, as: UTF8.self))
+                return
+            }
             self?.handleShellIntegration(String(decoding: payload.prefix(4096), as: UTF8.self))
         }
         source.registerOscHandler(code: 52) { [weak self] payload in
@@ -171,13 +191,30 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         guard let kind = parts.first else { return }
 
         switch kind {
+        case "input":
+            let input = String(message.dropFirst("input;".count)).removingPercentEncoding
+            withState { $0.inputScalars = input.map { Array($0.unicodeScalars) } }
+        case "input-invalid":
+            withState { $0.inputScalars = nil }
+        case "selection":
+            // Keep ordinary terminal selection unless ZLE accepts the editable range.
+            DispatchQueue.main.async { [weak self] in self?.selectNone() }
+        case "continuation":
+            if let terminal = terminalReference {
+                let location = terminal.getCursorLocation()
+                let row = terminal.buffer.yDisp + terminal.buffer.totalLinesTrimmed + location.y
+                withState { $0.continuationStarts[row] = location.x }
+            }
         case "prompt":
             let location = terminalReference?.getCursorLocation()
+            let scrollRow = terminalReference.map { $0.buffer.yDisp + $0.buffer.totalLinesTrimmed }
+            let columns = terminalReference?.cols
             withState { state in
                 state.isAtPrompt = true
                 state.commandIsRunning = false
-                if let location {
-                    state.promptStart = (location.x, location.y)
+                state.continuationStarts.removeAll()
+                if let location, let scrollRow, let columns {
+                    state.promptStart = (location.x, location.y, scrollRow + location.y, columns)
                 }
             }
             Task { @MainActor [weak self] in
@@ -420,27 +457,121 @@ final class BrisaTerminalView: LocalProcessTerminalView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        mouseDownLocation = event.locationInWindow
+        mouseDownEvent = event
+        mouseDownViewportTopRow = viewportSnapshot()?.topRow
+        mouseDownTrimmedLines = viewportSnapshot()?.trimmedLines
+        mouseDownTokenRange = nil
+        mouseDownSelectsAllShellInput = false
         wasFocusedOnMouseDown = window?.firstResponder === self
+        let modifiers = event.modifierFlags.intersection([.command, .option, .shift, .control])
+        if event.clickCount <= 2 { lastDoubleClickSelectedShellInput = false }
+        mouseDownExtendsShellSelection = false
+        if event.clickCount == 1, modifiers == [.shift], !selectionActive,
+           let cell = cell(at: event.locationInWindow) {
+            let point = Position(col: cell.col, row: cell.row)
+            mouseDownExtendsShellSelection = shellSelectionOffsets(anchor: point, caret: point) != nil
+        }
+        if event.clickCount >= 3, modifiers.isEmpty,
+           supportsShellCursorMoves, isAtPrompt, viewportSnapshot()?.mouseIsReported == false,
+           let cell = cell(at: event.locationInWindow) {
+            let point = Position(col: cell.col, row: cell.row)
+            mouseDownSelectsAllShellInput = lastDoubleClickSelectedShellInput
+                || shellSelectionOffsets(anchor: point, caret: point) != nil
+        }
+        // A new mouse gesture replaces any editing selection, even when it
+        // selects output. An empty range clears ZLE's region without moving its caret.
+        if !mouseDownExtendsShellSelection, !mouseDownSelectsAllShellInput, supportsShellCursorMoves, isAtPrompt,
+           viewportSnapshot()?.mouseIsReported == false {
+            send(Array("\u{1b}[7773~0;0;".utf8))
+        }
         super.mouseDown(with: event)
         onFocusRequest?()
 
-        let modifiers = event.modifierFlags.intersection([.command, .option, .shift, .control])
+        if mouseDownSelectsAllShellInput {
+            if let range = shellInputDisplayRange() {
+                showTokenSelection(anchor: range.start, caret: range.end)
+            }
+            return
+        }
         if event.clickCount == 2, modifiers.isEmpty, let cell = cell(at: event.locationInWindow) {
             selectToken(at: cell)
+            if let range = selectionTokenRange(at: cell),
+               let (first, last) = shellSelectionOffsets(anchor: range.start, caret: range.end), first != last {
+                mouseDownTokenRange = range
+                lastDoubleClickSelectedShellInput = true
+                showTokenSelection(anchor: range.start, caret: range.end)
+            }
         }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard !mouseDownSelectsAllShellInput else { return }
+        super.mouseDragged(with: event)
+        guard event.modifierFlags.intersection([.command, .option, .shift, .control]).isEmpty,
+              let cell = cell(at: event.locationInWindow, clampHorizontal: true), let range = tokenDragRange(at: cell) else { return }
+        showTokenSelection(anchor: range.anchor, caret: range.caret)
     }
 
     override func mouseUp(with event: NSEvent) {
         super.mouseUp(with: event)
-        defer { mouseDownLocation = nil }
+        defer {
+            mouseDownEvent = nil
+            mouseDownViewportTopRow = nil
+            mouseDownTrimmedLines = nil
+            mouseDownExtendsShellSelection = false
+            mouseDownSelectsAllShellInput = false
+            mouseDownTokenRange = nil
+        }
 
-        guard event.clickCount == 1, let pressed = mouseDownLocation else { return }
+        guard let press = mouseDownEvent else { return }
+        let pressed = press.locationInWindow
+        if mouseDownSelectsAllShellInput {
+            send(Array("\u{1b}[7775~".utf8))
+            return
+        }
+        if press.clickCount == 2,
+           event.modifierFlags.intersection([.command, .option, .shift, .control]).isEmpty,
+           let cell = cell(at: event.locationInWindow, clampHorizontal: true) {
+            if let range = tokenDragRange(at: cell) {
+                selectShellRange(anchor: range.anchor, caret: range.caret)
+            } else if hypot(event.locationInWindow.x - pressed.x, event.locationInWindow.y - pressed.y) < 3 {
+                selectShellToken(at: cell)
+            }
+            return
+        }
+
+        guard press.clickCount == 1 else { return }
         let released = event.locationInWindow
-        guard hypot(released.x - pressed.x, released.y - pressed.y) < 3,
-              let cell = cell(at: released) else { return }
-
         let modifiers = event.modifierFlags.intersection([.command, .option, .shift, .control])
+        if mouseDownExtendsShellSelection {
+            if modifiers == [.shift], hypot(released.x - pressed.x, released.y - pressed.y) < 3,
+               viewportSnapshot()?.topRow == mouseDownViewportTopRow,
+               let cell = cell(at: released) {
+                let point = Position(col: cell.col, row: cell.row)
+                if let offset = shellSelectionOffsets(anchor: point, caret: point)?.0 {
+                    send(Array("\u{1b}[7774~\(offset);".utf8))
+                    return
+                }
+            }
+            send(Array("\u{1b}[7773~0;0;".utf8))
+            return
+        }
+        if hypot(released.x - pressed.x, released.y - pressed.y) >= 3 {
+            guard press.modifierFlags.intersection([.command, .option, .shift, .control]).isEmpty,
+                  modifiers.isEmpty, selectionActive,
+                  let anchor = cell(at: pressed), let caret = cell(at: released, clampHorizontal: true),
+                  let viewport = viewportSnapshot(), let startTopRow = mouseDownViewportTopRow,
+                  let startTrimmedLines = mouseDownTrimmedLines else { return }
+            let anchorRow = anchor.row + startTopRow + startTrimmedLines - viewport.topRow - viewport.trimmedLines
+            // SwiftTerm includes the last column when a forward drag reaches it.
+            let forward = caret.row > anchorRow || (caret.row == anchorRow && caret.col > anchor.col)
+            let end = caret.col == viewport.cols - 1 && forward ? viewport.cols : caret.col
+            selectShellRange(anchor: Position(col: anchor.col, row: anchorRow),
+                             caret: Position(col: end, row: caret.row))
+            return
+        }
+        guard let cell = cell(at: released) else { return }
+
         if modifiers == [.command] {
             if let token = token(at: cell)?.text, !token.contains("://") {
                 onOpenPathRequest?(token)
@@ -450,12 +581,13 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         }
     }
 
-    private func cell(at locationInWindow: NSPoint) -> (col: Int, row: Int)? {
+    private func cell(at locationInWindow: NSPoint, clampHorizontal: Bool = false) -> (col: Int, row: Int)? {
         guard let size = cellSize, let viewport = viewportSnapshot() else { return nil }
         let point = convert(locationInWindow, from: nil)
         let distanceFromTop = isFlipped ? point.y : bounds.height - point.y
-        let col = Int(point.x / size.width)
-        let row = Int(distanceFromTop / size.height)
+        let column = Int(floor(point.x / size.width))
+        let col = clampHorizontal ? min(max(column, 0), viewport.cols - 1) : column
+        let row = Int(floor(distanceFromTop / size.height))
         guard col >= 0, row >= 0, col < viewport.cols, row < viewport.rows else { return nil }
         return (col, row)
     }
@@ -497,21 +629,190 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         )
     }
 
-    private func moveShellCursor(to cell: (col: Int, row: Int)) {
-        guard clickMovesCursor, supportsShellCursorMoves, wasFocusedOnMouseDown, isAtPrompt, !selectionActive,
-              !canScroll || scrollPosition >= 1,
+    private func selectShellToken(at cell: (col: Int, row: Int)) {
+        guard let token = token(at: cell) else { return }
+        selectShellRange(anchor: Position(col: token.first, row: cell.row),
+                         caret: Position(col: token.last + 1, row: cell.row))
+    }
+
+    private func selectionTokenRange(at cell: (col: Int, row: Int)) -> (start: Position, end: Position)? {
+        guard let initial = token(at: cell), let viewport = viewportSnapshot() else { return nil }
+        var start = Position(col: initial.first, row: cell.row)
+        var end = Position(col: initial.last + 1, row: cell.row)
+
+        // A token can continue across a soft wrap, but never across a real newline.
+        func joinColumn(after row: Int) -> Int? {
+            guard row >= 0, row + 1 < viewport.rows else { return nil }
+            let margin = readTerminal { terminal -> (Int, Bool)? in
+                guard let line = terminal.getLine(row: row),
+                      let next = terminal.getLine(row: row + 1), next.isWrapped else { return nil }
+                let last = line[viewport.cols - 1]
+                let character = terminal.getCharacter(for: last)
+                if last.width > 0, next[0].width == 2 {
+                    if character == "\u{0}" { return (viewport.cols - 1, false) }
+                    if character == " " { return (viewport.cols, true) }
+                }
+                return (viewport.cols, false)
+            } ?? nil
+            guard let (column, ambiguous) = margin else { return nil }
+            if ambiguous {
+                let point = Position(col: viewport.cols - 1, row: row)
+                guard let offset = shellSelectionOffsets(anchor: point, caret: point)?.0,
+                      let input = withState({ $0.inputScalars }), offset < input.count else { return nil }
+                return input[offset] == " " ? column : column - 1
+            }
+            return column
+        }
+        while start.col == 0, let boundary = joinColumn(after: start.row - 1),
+              let previous = token(at: (boundary - 1, start.row - 1)), previous.last + 1 == boundary {
+            start = Position(col: previous.first, row: start.row - 1)
+        }
+        while let boundary = joinColumn(after: end.row), end.col == boundary,
+              let next = token(at: (0, end.row + 1)), next.first == 0 {
+            end = Position(col: next.last + 1, row: end.row + 1)
+        }
+        return (start, end)
+    }
+
+    private func tokenDragRange(at cell: (col: Int, row: Int)) -> (anchor: Position, caret: Position)? {
+        guard let seed = mouseDownTokenRange, viewportSnapshot()?.topRow == mouseDownViewportTopRow else { return nil }
+        let point = Position(col: cell.col, row: cell.row)
+        let target = selectionTokenRange(at: cell)
+        let range: (anchor: Position, caret: Position)
+        if Position.compare(point, seed.start) == .before {
+            range = (seed.end, target?.start ?? point)
+        } else if Position.compare(point, seed.end) != .before {
+            range = (seed.start, target?.end ?? point)
+        } else {
+            range = (seed.start, seed.end)
+        }
+        guard shellSelectionOffsets(anchor: range.anchor, caret: range.caret) != nil else { return nil }
+        return range
+    }
+
+    private func showTokenSelection(anchor: Position, caret: Position) {
+        guard let viewport = viewportSnapshot() else { return }
+        setSelectionRange(start: Position(col: anchor.col, row: anchor.row + viewport.topRow),
+                          end: Position(col: caret.col, row: caret.row + viewport.topRow))
+    }
+
+    private func shellInputDisplayRange() -> (start: Position, end: Position)? {
+        guard let prompt = withState({ $0.promptStart }),
+              let length = withState({ $0.inputScalars?.count }),
+              let viewport = viewportSnapshot() else { return nil }
+        let firstRow = prompt.scrollRow - viewport.trimmedLines
+        let continuations = withState { $0.continuationStarts }
+        guard let lastRow = readTerminal({ terminal in
+            var row = firstRow
+            while let next = terminal.bufferLine(atRow: row + 1),
+                  next.isWrapped || terminal.semanticRowKind(at: row + 1) == .continuation
+                    || continuations[row + 1 + viewport.trimmedLines] != nil {
+                row += 1
+            }
+            return row
+        }) else { return nil }
+        let start = Position(col: prompt.col, row: firstRow - viewport.topRow)
+        var low = prompt.col
+        var high = (lastRow - firstRow + 1) * viewport.cols
+        func position(_ index: Int) -> Position {
+            let row = min(index / viewport.cols, lastRow - firstRow)
+            return Position(col: index - row * viewport.cols, row: firstRow + row - viewport.topRow)
+        }
+        // Find the last display boundary belonging to the input. This also
+        // includes the full width of a trailing tab or wide character.
+        while low < high {
+            let middle = (low + high + 1) / 2
+            guard let offset = shellSelectionOffsets(anchor: start, caret: position(middle))?.1 else { return nil }
+            if offset <= length { low = middle } else { high = middle - 1 }
+        }
+        return (start, position(low))
+    }
+
+    private func selectShellRange(anchor: Position, caret: Position) {
+        guard anchor != caret, let (first, end) = shellSelectionOffsets(anchor: anchor, caret: caret) else { return }
+        send(Array("\u{1b}[7773~\(first);\(end);".utf8))
+    }
+
+    private func shellSelectionOffsets(anchor: Position, caret: Position) -> (Int, Int)? {
+        guard clickMovesCursor, supportsShellCursorMoves, isAtPrompt,
               let start = withState({ $0.promptStart }),
-              let viewport = viewportSnapshot(), !viewport.mouseIsReported else { return }
+              let viewport = viewportSnapshot(), !viewport.mouseIsReported,
+              start.columns == viewport.cols else { return nil }
+        let continuationStarts = withState { $0.continuationStarts }
+        let inputScalars = withState { $0.inputScalars }
 
-        let cursor = viewport.cursor
-        let startRow = min(start.row, cursor.y)
-        guard cell.row > startRow || (cell.row == startRow && cell.col >= start.col) else { return }
+        // ZLE indexes characters, whereas the terminal indexes display cells.
+        // Count Unicode scalars in leading cells, skipping wide-character continuations.
+        return readTerminal { terminal -> (Int, Int)? in
+            let firstRow = start.scrollRow - viewport.trimmedLines
+            guard terminal.bufferLine(atRow: firstRow) != nil else { return nil }
+            var lastRow = firstRow
+            while let next = terminal.bufferLine(atRow: lastRow + 1),
+                  next.isWrapped || terminal.semanticRowKind(at: lastRow + 1) == .continuation
+                    || continuationStarts[lastRow + 1 + viewport.trimmedLines] != nil {
+                lastRow += 1
+            }
 
-        let distance = (cell.row - cursor.y) * viewport.cols + (cell.col - cursor.x)
-        guard distance != 0 else { return }
+            func offset(at point: Position) -> Int? {
+                let endRow = viewport.topRow + point.row
+                guard (firstRow...lastRow).contains(endRow) else { return nil }
+                var count = 0
+                var tabRemaining = 0
+                var tabSpan = 0
+                for row in firstRow...endRow {
+                    guard let line = terminal.bufferLine(atRow: row) else { return nil }
+                    let first = row == firstRow ? start.col : continuationStarts[row + viewport.trimmedLines] ?? 0
+                    if row > firstRow, !line.isWrapped { count += 1 }
+                    var end = row == endRow ? max(first, point.col) : viewport.cols
+                    if row < lastRow, terminal.bufferLine(atRow: row + 1)?.isWrapped == false {
+                        // Hard newlines don't include the unused cells at the right margin.
+                        while end > first, terminal.getCharacter(for: line[end - 1]) == "\u{0}" {
+                            end -= 1
+                        }
+                        if end > first, line[end - 1].width == 2 { end = min(end + 1, viewport.cols) }
+                    }
+                    for col in first..<end {
+                        let data = line[col]
+                        guard data.width > 0 else { continue }
+                        let character = terminal.getCharacter(for: data)
+                        if tabRemaining > 0 {
+                            tabRemaining -= 1
+                            if tabRemaining == 0 { count += 1 }
+                            continue
+                        }
+                        if let inputScalars, count < inputScalars.count, inputScalars[count] == "\t" {
+                            // ZLE expands tabs to eight-column stops. A tab is one input character.
+                            tabSpan = 8 - col % 8
+                            tabRemaining = tabSpan - 1
+                            if tabRemaining == 0 { count += 1 }
+                            continue
+                        }
+                        // A wide character can leave an unused cell before wrapping.
+                        if col == viewport.cols - 1, row < lastRow,
+                           terminal.bufferLine(atRow: row + 1)?.isWrapped == true,
+                           terminal.bufferLine(atRow: row + 1)?[0].width == 2 {
+                            if character == "\u{0}" { continue }
+                            if character == " " {
+                                guard let inputScalars, count < inputScalars.count else { return nil }
+                                if inputScalars[count] != " " { continue }
+                            }
+                        }
+                        count += character == "\u{0}" ? 1 : String(character).unicodeScalars.count
+                    }
+                }
+                // Clicks inside an expanded tab snap to its nearer input boundary.
+                return count + (tabRemaining > 0 && tabRemaining <= tabSpan / 2 ? 1 : 0)
+            }
+            guard let first = offset(at: anchor), let last = offset(at: caret) else { return nil }
+            return (first, last)
+        } ?? nil
+    }
 
-        let sequence = "\u{1b}[\(distance > 0 ? 7772 : 7771)~\(min(abs(distance), 99_999));"
-        send(Array(sequence.utf8))
+    private func moveShellCursor(to cell: (col: Int, row: Int)) {
+        guard wasFocusedOnMouseDown, !selectionActive else { return }
+        let point = Position(col: cell.col, row: cell.row)
+        guard let offset = shellSelectionOffsets(anchor: point, caret: point)?.0 else { return }
+        send(Array("\u{1b}[7776~\(offset);".utf8))
     }
 
     private func commandRecord(atViewportRow row: Int) -> CommandRecord? {

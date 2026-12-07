@@ -18,6 +18,7 @@ _brisa_marker_precmd() {
     _brisa_marker_started=
   fi
   [[ $PROMPT == *$'\e]133;A'* ]] || PROMPT=$'%{\e]133;A\a%}'$PROMPT$'%{\e]133;B\a\e]7770;prompt\a%}'
+  [[ $PROMPT2 == *$'\e]7770;continuation'* ]] || PROMPT2=$'%{\e]133;P;k=s\a%}'$PROMPT2$'%{\e]133;B\a\e]7770;continuation\a%}'
 }
 
 _brisa_read_distance() {
