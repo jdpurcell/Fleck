@@ -568,8 +568,6 @@ struct Config {
                     config.removeBinding(chord: normalized)
                 } else if KeyAction(parsing: text) != nil {
                     config.setBinding(chord: normalized, text: text)
-                } else {
-                    problems.append(localized("Atajo \(chord): acción desconocida \"\(text)\".", "Shortcut \(chord): unknown action \"\(text)\"."))
                 }
             }
         }
