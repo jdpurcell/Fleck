@@ -310,7 +310,7 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
     private func startShell(in directory: String?) {
         let hostEnvironment = ProcessInfo.processInfo.environment
         var environment = Terminal.getEnvironmentVariables(termName: "xterm-256color")
-        environment.append("TERM_PROGRAM=Brisa")
+        environment.append("TERM_PROGRAM=Fleck")
         for passthrough in ["SSH_AUTH_SOCK", "TMPDIR", "__CF_USER_TEXT_ENCODING"] {
             if let value = hostEnvironment[passthrough] {
                 environment.append("\(passthrough)=\(value)")
@@ -327,7 +327,7 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
         var arguments: [String] = []
         var executableName = "-" + (shell as NSString).lastPathComponent
         let resources = Bundle.main.resourcePath ?? ""
-        if FileManager.default.fileExists(atPath: resources + "/bin/brisa") {
+        if FileManager.default.fileExists(atPath: resources + "/bin/fleck") {
             environment.append("BRISA_BIN=\(resources)/bin")
         }
 
@@ -381,7 +381,7 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
     }
 
     static let scrollbackDirectory = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/Brisa/scrollback")
+        .appendingPathComponent("Library/Application Support/Fleck/scrollback")
     private static let savedScrollbackLines = 3000
 
     private func restoreScrollback(id: String) {

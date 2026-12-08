@@ -57,7 +57,7 @@ enum MainMenu {
 
     private static func applicationMenu(_ config: Config) -> NSMenu {
         let menu = NSMenu()
-        menu.addItem(standardItem(localized("Acerca de Brisa", "About Brisa"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        menu.addItem(standardItem(localized("Acerca de Fleck", "About Fleck"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
         menu.addItem(.separator())
         menu.addItem(actionItem(localized("Ajustes…", "Settings…"), "open_config", config))
         menu.addItem(actionItem(localized("Recargar ajustes", "Reload Settings"), "reload_config", config))
@@ -65,7 +65,7 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.addItem(actionItem(localized("Entrada de teclado segura", "Secure Keyboard Entry"), "toggle_secure_input", config))
         menu.addItem(.separator())
-        menu.addItem(standardItem(localized("Ocultar Brisa", "Hide Brisa"), #selector(NSApplication.hide(_:)), "h"))
+        menu.addItem(standardItem(localized("Ocultar Fleck", "Hide Fleck"), #selector(NSApplication.hide(_:)), "h"))
         menu.addItem(standardItem(
             localized("Ocultar otros", "Hide Others"),
             #selector(NSApplication.hideOtherApplications(_:)),
@@ -73,7 +73,7 @@ enum MainMenu {
             modifiers: [.command, .option]
         ))
         menu.addItem(.separator())
-        menu.addItem(standardItem(localized("Salir de Brisa", "Quit Brisa"), #selector(NSApplication.terminate(_:)), "q"))
+        menu.addItem(standardItem(localized("Salir de Fleck", "Quit Fleck"), #selector(NSApplication.terminate(_:)), "q"))
         return menu
     }
 

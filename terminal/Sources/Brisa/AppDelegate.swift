@@ -95,7 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
     }
 
-    @objc func openInBrisa(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+    @objc func openInFleck(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
         let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
         let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []
         urls.forEach(handle)
@@ -359,8 +359,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         panel.message = localized(
-            "Elige temas de iTerm2 (.itermcolors), Ghostty, base16 (.yaml) o Brisa (.json).",
-            "Choose iTerm2 (.itermcolors), Ghostty, base16 (.yaml) or Brisa (.json) themes."
+            "Elige temas de iTerm2 (.itermcolors), Ghostty, base16 (.yaml) o Fleck (.json).",
+            "Choose iTerm2 (.itermcolors), Ghostty, base16 (.yaml) or Fleck (.json) themes."
         )
         guard panel.runModal() == .OK else { return }
         let imported = panel.urls.compactMap(ThemeImporter.importTheme)
@@ -621,7 +621,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         })
 
         for candidate in controllers where !candidate.isQuickTerminal {
-            let title = candidate.window?.title ?? "Brisa"
+            let title = candidate.window?.title ?? "Fleck"
             let detail = candidate.activePane?.currentDirectory ?? ""
             items.append(PaletteItem(title: localized("Ir a pestaña: \(title)", "Go to tab: \(title)"), detail: detail, symbol: "macwindow") {
                 candidate.window?.makeKeyAndOrderFront(nil)
@@ -647,7 +647,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private static let requestsDirectory = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/Brisa/requests")
+        .appendingPathComponent("Library/Application Support/Fleck/requests")
 
     private func existingDirectory(_ path: String?) -> String? {
         guard let path, !path.isEmpty else { return nil }
@@ -675,7 +675,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 arguments.append(host)
             }
             performRequest(action: "run", directory: nil, command: "ssh " + arguments.joined(separator: " "), isTrusted: false)
-        case "brisa":
+        case "fleck":
             guard let action = url.host?.lowercased() else { return }
             if action == "request" {
                 handleLocalRequest(named: url.lastPathComponent)
@@ -730,8 +730,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             alert.alertStyle = .warning
             alert.messageText = localized("¿Ejecutar este comando?", "Run this command?")
             alert.informativeText = localized(
-                "Un enlace abierto fuera de Brisa quiere ejecutar:\n\n\(command)",
-                "A link opened outside Brisa wants to run:\n\n\(command)"
+                "Un enlace abierto fuera de Fleck quiere ejecutar:\n\n\(command)",
+                "A link opened outside Fleck wants to run:\n\n\(command)"
             )
             alert.addButton(withTitle: localized("Cancelar", "Cancel"))
             alert.addButton(withTitle: localized("Ejecutar", "Run"))
@@ -760,7 +760,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private func recentDirectories() -> [String] {
         let dataHome = ProcessInfo.processInfo.environment["XDG_DATA_HOME"]
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/share").path
-        guard let text = try? String(contentsOfFile: dataHome + "/brisa/dirs", encoding: .utf8) else { return [] }
+        guard let text = try? String(contentsOfFile: dataHome + "/fleck/dirs", encoding: .utf8) else { return [] }
         let entries: [(stamp: Int, directory: String)] = text.split(separator: "\n").compactMap { line in
             let fields = line.split(separator: "|", maxSplits: 2).map(String.init)
             guard fields.count == 3, let stamp = Int(fields[1]) else { return nil }

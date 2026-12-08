@@ -72,12 +72,12 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate, NSSp
             defer: false
         )
         window.tabbingMode = isQuickTerminal ? .disallowed : .preferred
-        window.tabbingIdentifier = "brisa.terminal"
+        window.tabbingIdentifier = "fleck.terminal"
         if isQuickTerminal {
             window.level = .floating
             window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         }
-        window.title = "Brisa"
+        window.title = "Fleck"
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.appearance = NSAppearance(named: .darkAqua)
@@ -164,7 +164,7 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate, NSSp
     }
 
     func updateTitle() {
-        let baseTitle = customTitle ?? activePane?.title ?? "Brisa"
+        let baseTitle = customTitle ?? activePane?.title ?? "Fleck"
         let title = isBroadcasting ? "⦿ " + baseTitle : baseTitle
         window?.title = title
         titleLabel.stringValue = title

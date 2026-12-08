@@ -2,7 +2,7 @@
 set -euo pipefail
 
 project_root=${0:A:h:h}
-app=$project_root/dist/Brisa.app
+app=$project_root/dist/Fleck.app
 version=0.5.1
 build_number=${BRISA_BUILD_NUMBER:-$(date +%Y%m%d%H%M)}
 
@@ -23,12 +23,12 @@ products=$(swift build -c release $architectures $build_options --show-bin-path)
 
 rm -rf $app
 mkdir -p $app/Contents/MacOS $app/Contents/Resources
-cp $products/Brisa $app/Contents/MacOS/Brisa
+cp $products/Brisa $app/Contents/MacOS/Fleck
 cp -R Resources/zsh $app/Contents/Resources/zsh
 cp -R Resources/shell $app/Contents/Resources/shell
 cp -R Resources/bin $app/Contents/Resources/bin
 cp -R Resources/fonts $app/Contents/Resources/fonts
-cp Resources/Brisa.icns $app/Contents/Resources/Brisa.icns
+cp Resources/Fleck.icns $app/Contents/Resources/Fleck.icns
 cp Resources/Credits.html $app/Contents/Resources/Credits.html
 cp -R Resources/licenses $app/Contents/Resources/licenses
 for resource_bundle in $products/*.bundle(N); do
@@ -40,15 +40,15 @@ cat > $app/Contents/Info.plist <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Brisa</string>
-  <key>CFBundleDisplayName</key><string>Brisa</string>
-  <key>CFBundleIdentifier</key><string>kevinarce98.brisa.terminal</string>
-  <key>CFBundleExecutable</key><string>Brisa</string>
-  <key>CFBundleIconFile</key><string>Brisa</string>
+  <key>CFBundleName</key><string>Fleck</string>
+  <key>CFBundleDisplayName</key><string>Fleck</string>
+  <key>CFBundleIdentifier</key><string>com.jdpurcell.fleck</string>
+  <key>CFBundleExecutable</key><string>Fleck</string>
+  <key>CFBundleIconFile</key><string>Fleck</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>${build_number}</string>
-  <key>NSHumanReadableCopyright</key><string>© 2026 Kevin Arias</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 Kevin Arias and J.D. Purcell</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>NSHighResolutionCapable</key><true/>
@@ -56,8 +56,8 @@ cat > $app/Contents/Info.plist <<PLIST
   <key>CFBundleURLTypes</key>
   <array>
     <dict>
-      <key>CFBundleURLName</key><string>kevinarce98.brisa.terminal</string>
-      <key>CFBundleURLSchemes</key><array><string>brisa</string></array>
+      <key>CFBundleURLName</key><string>com.jdpurcell.fleck</string>
+      <key>CFBundleURLSchemes</key><array><string>fleck</string></array>
     </dict>
     <dict>
       <key>CFBundleURLName</key><string>SSH</string>
@@ -77,20 +77,20 @@ cat > $app/Contents/Info.plist <<PLIST
   <key>NSServices</key>
   <array>
     <dict>
-      <key>NSMenuItem</key><dict><key>default</key><string>Open in Brisa</string></dict>
-      <key>NSMessage</key><string>openInBrisa</string>
-      <key>NSPortName</key><string>Brisa</string>
+      <key>NSMenuItem</key><dict><key>default</key><string>Open in Fleck</string></dict>
+      <key>NSMessage</key><string>openInFleck</string>
+      <key>NSPortName</key><string>Fleck</string>
       <key>NSSendFileTypes</key><array><string>public.folder</string></array>
       <key>NSRequiredContext</key><dict/>
     </dict>
   </array>
-  <key>NSAppleEventsUsageDescription</key><string>Un programa que corre en Brisa quiere controlar otra app.</string>
-  <key>NSMicrophoneUsageDescription</key><string>Un programa que corre en Brisa quiere usar el micrófono.</string>
-  <key>NSCameraUsageDescription</key><string>Un programa que corre en Brisa quiere usar la cámara.</string>
-  <key>NSContactsUsageDescription</key><string>Un programa que corre en Brisa quiere leer tus contactos.</string>
-  <key>NSCalendarsUsageDescription</key><string>Un programa que corre en Brisa quiere leer tus calendarios.</string>
-  <key>NSLocationUsageDescription</key><string>Un programa que corre en Brisa quiere tu ubicación.</string>
-  <key>NSPhotoLibraryUsageDescription</key><string>Un programa que corre en Brisa quiere leer tus fotos.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Un programa que corre en Fleck quiere controlar otra app.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Un programa que corre en Fleck quiere usar el micrófono.</string>
+  <key>NSCameraUsageDescription</key><string>Un programa que corre en Fleck quiere usar la cámara.</string>
+  <key>NSContactsUsageDescription</key><string>Un programa que corre en Fleck quiere leer tus contactos.</string>
+  <key>NSCalendarsUsageDescription</key><string>Un programa que corre en Fleck quiere leer tus calendarios.</string>
+  <key>NSLocationUsageDescription</key><string>Un programa que corre en Fleck quiere tu ubicación.</string>
+  <key>NSPhotoLibraryUsageDescription</key><string>Un programa que corre en Fleck quiere leer tus fotos.</string>
 </dict>
 </plist>
 PLIST
@@ -106,13 +106,13 @@ fi
 
 if [[ -n $identity ]]; then
   codesign --force --options runtime --timestamp \
-    --entitlements Resources/Brisa.entitlements --sign $identity $app
+    --entitlements Resources/Fleck.entitlements --sign $identity $app
   echo "firmada con: $identity"
 
-  notary_profile=${BRISA_NOTARY_PROFILE:-brisa}
+  notary_profile=${BRISA_NOTARY_PROFILE:-fleck}
   if [[ $identity == "Developer ID Application:"* && ${BRISA_SKIP_NOTARIZE:-0} != 1 ]]; then
     if xcrun notarytool history --keychain-profile $notary_profile >/dev/null 2>&1; then
-      archive=$project_root/dist/Brisa-notarize.zip
+      archive=$project_root/dist/Fleck-notarize.zip
       rm -f $archive
       /usr/bin/ditto -c -k --keepParent $app $archive
       echo "enviando a notarizar…"

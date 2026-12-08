@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Brisa does not work as expected.
+description: Something in Fleck does not work as expected.
 labels: [bug]
 body:
   - type: textarea
@@ -14,14 +14,14 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Open Brisa
+        1. Open Fleck
         2. Run ...
     validations:
       required: true
   - type: input
     id: brisa
     attributes:
-      label: Brisa version
+      label: Fleck version
       placeholder: "0.5.1"
     validations:
       required: true
@@ -36,4 +36,4 @@ body:
     id: config
     attributes:
       label: Shell setup
-      description: Anything in your ~/.zshrc or ~/.config/brisa/config.json that might matter.
+      description: Anything in your ~/.zshrc or ~/.config/fleck/config.json that might matter.

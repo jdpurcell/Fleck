@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest something Brisa should do.
+description: Suggest something Fleck should do.
 labels: [enhancement]
 body:
   - type: textarea

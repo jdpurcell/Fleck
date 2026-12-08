@@ -209,7 +209,7 @@ enum ShellHistory {
 }
 
 final class UpdateChecker {
-    private static let releaseURL = URL(string: "https://api.github.com/repos/KevinArce98/brisa/releases/latest")
+    private static let releaseURL = URL(string: "https://api.github.com/repos/jdpurcell/Fleck/releases/latest")
     private static let lastCheckKey = "lastUpdateCheck"
     private static let skippedVersionKey = "skippedUpdateVersion"
     private var isChecking = false
@@ -248,7 +248,7 @@ final class UpdateChecker {
         isChecking = true
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("Brisa", forHTTPHeaderField: "User-Agent")
+        request.setValue("Fleck", forHTTPHeaderField: "User-Agent")
         URLSession(configuration: .ephemeral).dataTask(with: request) { [weak self] data, _, _ in
             let fields = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
             let tag = (fields?["tag_name"] as? String).map { $0.hasPrefix("v") ? String($0.dropFirst()) : $0 }
@@ -264,7 +264,7 @@ final class UpdateChecker {
                 UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: UpdateChecker.lastCheckKey)
                 guard UpdateChecker.isNewer(tag, than: current) else {
                     if reportsWhenCurrent {
-                        UpdateChecker.report(localized("Brisa \(current) es la última versión.", "Brisa \(current) is the latest version."))
+                        UpdateChecker.report(localized("Fleck \(current) es la última versión.", "Fleck \(current) is the latest version."))
                     }
                     return
                 }
@@ -284,14 +284,14 @@ final class UpdateChecker {
 
     private static func offer(version: String, current: String, page: URL?) {
         let alert = NSAlert()
-        alert.messageText = localized("Brisa \(version) está disponible", "Brisa \(version) is available")
+        alert.messageText = localized("Fleck \(version) está disponible", "Fleck \(version) is available")
         alert.informativeText = localized("Tienes la versión \(current).", "You have version \(current).")
         alert.addButton(withTitle: localized("Ver descarga", "View Download"))
         alert.addButton(withTitle: localized("Más tarde", "Later"))
         alert.addButton(withTitle: localized("Omitir esta versión", "Skip This Version"))
         switch alert.runModal() {
         case .alertFirstButtonReturn:
-            let fallback = URL(string: "https://github.com/KevinArce98/brisa/releases/latest")
+            let fallback = URL(string: "https://github.com/jdpurcell/Fleck/releases/latest")
             let trusted = page.flatMap { $0.scheme == "https" && $0.host == "github.com" ? $0 : nil }
             if let destination = trusted ?? fallback {
                 NSWorkspace.shared.open(destination)

@@ -38,7 +38,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
             let content = UNMutableNotificationContent()
-            content.title = title.isEmpty ? "Brisa" : title
+            content.title = title.isEmpty ? "Fleck" : title
             content.body = body
             content.sound = .default
             content.userInfo = ["pane": paneID]

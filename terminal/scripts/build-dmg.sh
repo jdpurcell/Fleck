@@ -2,15 +2,15 @@
 set -euo pipefail
 
 project_root=${0:A:h:h}
-app=$project_root/dist/Brisa.app
-notary_profile=${BRISA_NOTARY_PROFILE:-brisa}
+app=$project_root/dist/Fleck.app
+notary_profile=${BRISA_NOTARY_PROFILE:-fleck}
 
 cd $project_root
 ./scripts/build-app.sh
 
 version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" $app/Contents/Info.plist)
-dmg=$project_root/dist/Brisa-$version.dmg
-volume="Brisa $version"
+dmg=$project_root/dist/Fleck-$version.dmg
+volume="Fleck $version"
 work=$(mktemp -d)
 staging=$work/staging
 writable=$work/writable.dmg
@@ -22,7 +22,7 @@ cleanup() {
 trap cleanup EXIT
 
 mkdir -p $staging/.background
-/usr/bin/ditto $app $staging/Brisa.app
+/usr/bin/ditto $app $staging/Fleck.app
 ln -s /Applications $staging/Applications
 swift scripts/dmg-background.swift Resources/fonts 1 $work/background.png
 swift scripts/dmg-background.swift Resources/fonts 2 $work/background@2x.png
@@ -49,7 +49,7 @@ on run arguments
       set icon size of viewOptions to 120
       set text size of viewOptions to 13
       set background picture of viewOptions to file ".background:background.tiff"
-      set position of item "Brisa.app" of container window to {180, 180}
+      set position of item "Fleck.app" of container window to {180, 180}
       set position of item "Applications" of container window to {480, 180}
       update without registering applications
       delay 1

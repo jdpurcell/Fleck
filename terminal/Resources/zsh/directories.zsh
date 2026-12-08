@@ -1,10 +1,10 @@
 zmodload zsh/datetime
 
-typeset -g BRISA_DIRS_FILE=${BRISA_DIRS_FILE:-${XDG_DATA_HOME:-$HOME/.local/share}/brisa/dirs}
+typeset -g FLECK_DIRS_FILE=${FLECK_DIRS_FILE:-${XDG_DATA_HOME:-$HOME/.local/share}/fleck/dirs}
 
 _brisa_dirs_load() {
   reply=()
-  [[ -r $BRISA_DIRS_FILE ]] && reply=("${(@f)$(<$BRISA_DIRS_FILE)}")
+  [[ -r $FLECK_DIRS_FILE ]] && reply=("${(@f)$(<$FLECK_DIRS_FILE)}")
 }
 
 _brisa_record_directory() {
@@ -27,9 +27,9 @@ _brisa_record_directory() {
   done
   (( found )) || updated+=("1|$EPOCHSECONDS|$PWD")
   (( $#updated > 400 )) && updated=("${(@)updated[-400,-1]}")
-  command mkdir -p ${BRISA_DIRS_FILE:h}
-  local temporary=$BRISA_DIRS_FILE.$$.tmp
-  print -rl -- $updated >| $temporary && command mv -f $temporary $BRISA_DIRS_FILE
+  command mkdir -p ${FLECK_DIRS_FILE:h}
+  local temporary=$FLECK_DIRS_FILE.$$.tmp
+  print -rl -- $updated >| $temporary && command mv -f $temporary $FLECK_DIRS_FILE
 }
 
 _brisa_jump() {

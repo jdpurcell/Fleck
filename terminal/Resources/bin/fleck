@@ -3,12 +3,12 @@ emulate -L zsh
 setopt err_return no_unset
 
 usage() {
-  print -r -- "brisa [carpeta]               nueva pestaña / new tab
-brisa new-tab [carpeta]
-brisa new-window [carpeta]
-brisa split right|down [carpeta]
-brisa run <comando...>        ejecuta en una pestaña nueva / runs in a new tab
-brisa ssh <host>"
+  print -r -- "fleck [carpeta]               nueva pestaña / new tab
+fleck new-tab [carpeta]
+fleck new-window [carpeta]
+fleck split right|down [carpeta]
+fleck run <comando...>        ejecuta en una pestaña nueva / runs in a new tab
+fleck ssh <host>"
 }
 
 action=new-tab
@@ -46,18 +46,18 @@ esac
 
 directory=${directory:A}
 if [[ $directory == *$'\n'* || $command_text == *[[:cntrl:]]* ]]; then
-  print -u2 -r -- "brisa: caracteres de control no admitidos / control characters are not supported"
+  print -u2 -r -- "fleck: caracteres de control no admitidos / control characters are not supported"
   exit 65
 fi
 
-requests="$HOME/Library/Application Support/Brisa/requests"
+requests="$HOME/Library/Application Support/Fleck/requests"
 mkdir -p -m 700 $requests
 request=$(uuidgen)
 (umask 077 && print -r -- "$action"$'\n'"$directory"$'\n'"$command_text" > $requests/$request)
 
 bundle=${0:A:h:h:h:h}
 if [[ $bundle == *.app && -d $bundle ]]; then
-  open -a $bundle "brisa://request/$request"
+  open -a $bundle "fleck://request/$request"
 else
-  open -b kevinarce98.brisa.terminal "brisa://request/$request"
+  open -b com.jdpurcell.fleck "fleck://request/$request"
 fi

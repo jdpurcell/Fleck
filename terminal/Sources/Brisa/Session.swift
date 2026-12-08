@@ -18,7 +18,7 @@ struct Session: Codable {
     var windows: [SessionWindow]
 
     static let fileURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/Brisa/session.json")
+        .appendingPathComponent("Library/Application Support/Fleck/session.json")
 
     static func load() -> Session? {
         guard let data = try? Data(contentsOf: fileURL) else { return nil }

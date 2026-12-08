@@ -1,24 +1,23 @@
 <p align="center">
-  <img src="website/src/assets/brisa-icon.png" width="128" height="128" alt="Icono de Brisa">
+  <img src="website/src/assets/brisa-icon.png" width="128" height="128" alt="Icono de Fleck">
 </p>
 
-<h1 align="center">Brisa</h1>
+<h1 align="center">Fleck</h1>
 
 <p align="center">
   La terminal para macOS que ya viene lista.<br>
-  <a href="https://github.com/KevinArce98/brisa/releases/latest">Descargar</a> ·
-  <a href="https://brisa.kevinarias.dev">Sitio web</a> ·
+  <a href="https://github.com/jdpurcell/Fleck/releases/latest">Descargar</a> ·
   <a href="README.md">English</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/KevinArce98/brisa/releases/latest"><img alt="Versión" src="https://img.shields.io/github/v/release/KevinArce98/brisa"></a>
+  <a href="https://github.com/jdpurcell/Fleck/releases/latest"><img alt="Versión" src="https://img.shields.io/github/v/release/jdpurcell/Fleck"></a>
   <img alt="macOS 13 o superior" src="https://img.shields.io/badge/macOS-13%2B-blue">
-  <a href="LICENSE"><img alt="Licencia GPL-3.0" src="https://img.shields.io/github/license/KevinArce98/brisa"></a>
+  <a href="LICENSE"><img alt="Licencia GPL-3.0" src="https://img.shields.io/github/license/jdpurcell/Fleck"></a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.png" width="800" alt="Brisa con dos paneles: un git log a la izquierda; a la derecha un comando fallido marcado en rojo, el prompt con git y una sugerencia en gris">
+  <img src="docs/screenshot.png" width="800" alt="Fleck con dos paneles: un git log a la izquierda; a la derecha un comando fallido marcado en rojo, el prompt con git y una sugerencia en gris">
 </p>
 
 Terminal ligera para macOS, escrita en Swift sobre [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). Trae integrado lo que normalmente se instala aparte: atajos de edición tipo Warp, sugerencias, resaltado de sintaxis, prompt con git y búsqueda de historial. No instala nada en el sistema ni toca tu `.zshrc`.
@@ -26,18 +25,18 @@ Terminal ligera para macOS, escrita en Swift sobre [SwiftTerm](https://github.co
 ## Requisitos
 
 - macOS 13 o superior, Apple Silicon o Intel
-- zsh, el shell por defecto de macOS, para todas las funciones. bash y fish también funcionan: tienen bloques por comando, seguimiento de carpeta y el comando `brisa`, pero no las sugerencias, el resaltado, el prompt, `z` ni los atajos de edición.
+- zsh, el shell por defecto de macOS, para todas las funciones. bash y fish también funcionan: tienen bloques por comando, seguimiento de carpeta y el comando `fleck`, pero no las sugerencias, el resaltado, el prompt, `z` ni los atajos de edición.
 
 ## Instalación
 
-1. Descarga `Brisa-<versión>.dmg` desde [Releases](https://github.com/KevinArce98/brisa/releases/latest).
-2. Ábrelo y arrastra Brisa a Aplicaciones.
+1. Descarga `Fleck-<versión>.dmg` desde [Releases](https://github.com/jdpurcell/Fleck/releases/latest).
+2. Ábrelo y arrastra Fleck a Aplicaciones.
 
 La app está firmada con Developer ID y notarizada por Apple, así que abre sin avisos.
 
 ### Actualizaciones
 
-Brisa busca versiones nuevas una vez al día; se desactiva con `check_for_updates`. También puedes buscar manualmente desde Brisa > Buscar actualizaciones. Cuando hay una versión nueva, **Ver descarga** abre la página del release en GitHub en tu navegador para que puedas descargarla e instalarla manualmente.
+Fleck busca versiones nuevas una vez al día; se desactiva con `check_for_updates`. También puedes buscar manualmente desde Fleck > Buscar actualizaciones. Cuando hay una versión nueva, **Ver descarga** abre la página del release en GitHub en tu navegador para que puedas descargarla e instalarla manualmente.
 
 ## Funciones
 
@@ -61,7 +60,7 @@ Brisa busca versiones nuevas una vez al día; se desactiva con `check_for_update
 - Pestañas, ventanas y paneles divididos (Cmd+D, Cmd+Shift+D). Salta entre paneles con Opción+Cmd+flechas y maximiza uno con Cmd+Shift+Retorno.
 - Escribe en todos los paneles de una pestaña a la vez con Opción+Cmd+I.
 - El título de la pestaña sigue al que pone el programa, como `ssh`, `vim` o `htop`. Una campana en una pestaña de fondo la marca.
-- Al reabrir, Brisa restaura ventanas, pestañas, divisiones y sus tamaños, carpetas, tamaño de texto y el texto que había en pantalla.
+- Al reabrir, Fleck restaura ventanas, pestañas, divisiones y sus tamaños, carpetas, tamaño de texto y el texto que había en pantalla.
 - Terminal rápida sobre cualquier app (Ctrl+Opción+Espacio), arriba, abajo o a los lados de la pantalla, y opcionalmente oculta al perder el foco.
 
 ### Buscar y abrir
@@ -74,8 +73,8 @@ Brisa busca versiones nuevas una vez al día; se desactiva con `check_for_update
 ### Temas y ajustes
 
 - Cuatro temas incluidos (Bruma, Tinta, Grafito, Papel). Sigue el modo claro u oscuro del sistema con un tema para cada uno.
-- Importa temas de iTerm2 (`.itermcolors`), Ghostty y base16; se guardan en `~/.config/brisa/themes/`.
-- Ajustes (Cmd+,) para tema, los 16 colores ANSI, fuente, cursor, opacidad, atajos, snippets e idioma de la interfaz (español o inglés). Todo se guarda en `~/.config/brisa/config.json`, que se recarga solo al editarlo.
+- Importa temas de iTerm2 (`.itermcolors`), Ghostty y base16; se guardan en `~/.config/fleck/themes/`.
+- Ajustes (Cmd+,) para tema, los 16 colores ANSI, fuente, cursor, opacidad, atajos, snippets e idioma de la interfaz (español o inglés). Todo se guarda en `~/.config/fleck/config.json`, que se recarga solo al editarlo.
 - Los perfiles dan a una pestaña su propio tema, fuente, comando inicial y carpeta, elegidos a mano o al entrar en una carpeta.
 - Los snippets son comandos guardados que lanzas desde la paleta o con un atajo.
 - Opción como Meta, copiar al seleccionar, estilo de campana y renderizado por GPU con Metal (experimental).
@@ -88,23 +87,23 @@ Brisa busca versiones nuevas una vez al día; se desactiva con `check_for_update
 
 ### Otras apps y scripts
 
-- Dentro de Brisa, el comando `brisa` abre pestañas, ventanas, divisiones y comandos:
+- Dentro de Fleck, el comando `fleck` abre pestañas, ventanas, divisiones y comandos:
 
   ```bash
-  brisa                     # pestaña nueva en la carpeta actual
-  brisa new-window ~/code
-  brisa split down
-  brisa run npm test        # se ejecuta en una pestaña nueva
-  brisa ssh mi-servidor
+  fleck                     # pestaña nueva en la carpeta actual
+  fleck new-window ~/code
+  fleck split down
+  fleck run npm test        # se ejecuta en una pestaña nueva
+  fleck ssh mi-servidor
   ```
 
-- Desde otras apps, los enlaces `brisa://` hacen lo mismo, por ejemplo `brisa://new-tab?dir=/tmp` o `brisa://run?cmd=make`. Un enlace que ejecuta un comando te pregunta antes.
-- Puedes elegir Brisa como la app que abre enlaces `ssh://` y carpetas. También añade el servicio "Open in Brisa" a Finder.
+- Desde otras apps, los enlaces `fleck://` hacen lo mismo, por ejemplo `fleck://new-tab?dir=/tmp` o `fleck://run?cmd=make`. Un enlace que ejecuta un comando te pregunta antes.
+- Puedes elegir Fleck como la app que abre enlaces `ssh://` y carpetas. También añade el servicio "Open in Fleck" a Finder.
 - VoiceOver lee el texto de la terminal y avisa cuando termina un comando.
 
 ## Configuración
 
-Ajustes cubre las opciones habituales. El resto vive en `~/.config/brisa/config.json`, por ejemplo:
+Ajustes cubre las opciones habituales. El resto vive en `~/.config/fleck/config.json`, por ejemplo:
 
 ```json
 {
@@ -127,7 +126,7 @@ Ajustes cubre las opciones habituales. El resto vive en `~/.config/brisa/config.
 ## Estructura
 
 - `terminal/`: la app de macOS (Swift).
-- `website/`: el sitio web (Astro), publicado en https://brisa.kevinarias.dev. Sus notas de producto y diseño están en `website/docs/`.
+- `website/`: el sitio web original de Brisa (Astro), conservado como referencia. No se ha renombrado ni publicado para Fleck.
 
 ## Compilar desde el código
 
@@ -135,18 +134,18 @@ Requiere Xcode 15 o superior (Swift 5.9).
 
 ```bash
 cd terminal
-BRISA_SKIP_NOTARIZE=1 ./scripts/build-app.sh   # terminal/dist/Brisa.app
+BRISA_SKIP_NOTARIZE=1 ./scripts/build-app.sh   # terminal/dist/Fleck.app
 swift test                                      # pruebas unitarias
 ```
 
 ### Publicar una versión
 
 ```bash
-./scripts/build-app.sh   # firma con "Developer ID Application" y notariza con el perfil de notarytool "brisa"
-./scripts/build-dmg.sh   # terminal/dist/Brisa-<versión>.dmg firmado y notarizado
+./scripts/build-app.sh   # firma con "Developer ID Application" y notariza con el perfil de notarytool "fleck"
+./scripts/build-dmg.sh   # terminal/dist/Fleck-<versión>.dmg firmado y notarizado
 ```
 
-Primero sube `version` en `terminal/scripts/build-app.sh`. Sube el DMG al release `v<versión>` y después actualiza `version` y `sizeMB` en `website/src/config.ts`.
+Primero sube `version` en `terminal/scripts/build-app.sh` y publica el DMG en el release `v<versión>` de `jdpurcell/Fleck`.
 
 ## Contribuir
 
@@ -154,9 +153,11 @@ Los issues y pull requests son bienvenidos. Para cambios grandes, abre primero u
 
 ## Licencia
 
-Brisa se distribuye bajo la [GNU General Public License v3.0](LICENSE).
+Fleck se distribuye bajo la [GNU General Public License v3.0](LICENSE).
 
 ## Créditos
+
+Fleck es un fork de [Brisa](https://github.com/KevinArce98/brisa), creado por Kevin Arias. Se conservan la atribución y los avisos de licencia originales.
 
 - [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm), MIT
 - [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions), MIT

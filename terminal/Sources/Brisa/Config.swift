@@ -299,7 +299,7 @@ struct Config {
     }
 
     static let themesDirectory = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent(".config/brisa/themes")
+        .appendingPathComponent(".config/fleck/themes")
 
     nonisolated(unsafe) static var userThemes: [Theme] = ThemeImporter.loadUserThemes()
 
@@ -332,7 +332,7 @@ struct Config {
     nonisolated(unsafe) static var fileOnDiskIsUnreadable = false
 
     static let fileURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent(".config/brisa/config.json")
+        .appendingPathComponent(".config/fleck/config.json")
 
     static let defaultAnsiHex = [
         "#1b2129", "#ef8a80", "#8fdcc0", "#e6c07a", "#7fb0ea", "#b9a6ec", "#8fd0ea", "#b8c3d1",

@@ -146,6 +146,34 @@ final class BrisaTests: XCTestCase {
         XCTAssertEqual(Config.hexString(config.background), "#12161b")
     }
 
+    func testForkStorageIsolation() throws {
+        XCTAssertTrue(Config.fileURL.path.hasSuffix("/.config/fleck/config.json"))
+        XCTAssertTrue(Config.themesDirectory.path.hasSuffix("/.config/fleck/themes"))
+        XCTAssertTrue(Session.fileURL.path.hasSuffix("/Library/Application Support/Fleck/session.json"))
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let original = directory.appendingPathComponent("brisa-dirs")
+        let fork = directory.appendingPathComponent("fleck-dirs")
+        try Data("untouched".utf8).write(to: original)
+        let script = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../Resources/zsh/directories.zsh").standardizedFileURL
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        process.currentDirectoryURL = directory
+        process.arguments = ["-f", "-c", "source \"$1\"; _brisa_record_directory", "fleck-test", script.path]
+        var environment = ProcessInfo.processInfo.environment
+        environment["BRISA_DIRS_FILE"] = original.path
+        environment["FLECK_DIRS_FILE"] = fork.path
+        process.environment = environment
+        try process.run()
+        process.waitUntilExit()
+        XCTAssertEqual(process.terminationStatus, 0)
+        XCTAssertEqual(try String(contentsOf: original, encoding: .utf8), "untouched")
+        XCTAssertTrue(try String(contentsOf: fork, encoding: .utf8).contains(directory.path))
+    }
+
     func testConfigChoices() {
         var config = Config()
         XCTAssertNil(config.optionMetaSide)
