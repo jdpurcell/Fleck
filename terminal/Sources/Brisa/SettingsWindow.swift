@@ -29,6 +29,10 @@ final class SettingsModel: ObservableObject {
         ("focus_previous_pane", localized("Panel anterior", "Previous Pane")),
         ("next_tab", localized("Pestaña siguiente", "Next Tab")),
         ("previous_tab", localized("Pestaña anterior", "Previous Tab")),
+    ] + (1...8).map { number in
+        ("tab_\(number)", localized("Pestaña \(number)", "Tab \(number)"))
+    } + [
+        ("tab_9", localized("Última pestaña", "Last Tab")),
         ("find", localized("Buscar", "Find")),
         ("find_next", localized("Buscar siguiente", "Find Next")),
         ("find_previous", localized("Buscar anterior", "Find Previous")),
@@ -125,6 +129,23 @@ final class SettingsModel: ObservableObject {
                 self.update { $0[keyPath: keyPath] = converted.withAlphaComponent(1) }
             }
         )
+    }
+
+    static func actionLabel(for binding: String) -> String {
+        if let action = shortcutActions.first(where: { $0.name == binding }) { return action.label }
+        if case .snippet(let name)? = KeyAction(parsing: binding) {
+            return localized("Snippet: \(name)", "Snippet: \(name)")
+        }
+        return localized("Atajo personalizado", "Custom Shortcut")
+    }
+
+    @discardableResult
+    func assignShortcut(chord: String, toAction actionName: String, confirmReplacement: (String) -> Bool) -> Bool {
+        let normalized = Chord.normalize(chord)
+        if let existing = config.bindingTexts[normalized], existing != actionName,
+           !confirmReplacement(Self.actionLabel(for: existing)) { return false }
+        update { $0.assign(chord: normalized, toAction: actionName) }
+        return true
     }
 
     func chordLabel(for actionName: String) -> String {
@@ -238,6 +259,8 @@ struct SettingsView: View {
                 )
             }
             Section(localized("Ventana", "Window")) {
+                Toggle(localized("Pestañas verticales", "Vertical tabs"), isOn: model.binding(\.verticalTabs))
+                Toggle(localized("Mostrar siempre la barra de pestañas", "Always show tab bar"), isOn: model.binding(\.alwaysShowTabBar))
                 HStack {
                     Text(localized("Opacidad del fondo", "Background opacity"))
                     Slider(value: model.binding(\.backgroundOpacity), in: 0.2...1)
@@ -503,8 +526,22 @@ final class SettingsWindowController: NSWindowController {
         }
         let modifiers = event.modifierFlags.intersection([.command, .option, .control])
         guard !modifiers.isEmpty, let chord = Chord.from(event) else { return true }
-        model.update { $0.assign(chord: chord, toAction: actionName) }
         model.recordingAction = nil
+        model.assignShortcut(chord: chord, toAction: actionName) { existing in
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = localized("¿Reemplazar el atajo?", "Replace shortcut?")
+            let shortcut = SettingsModel.display(chord)
+            let destination = SettingsModel.actionLabel(for: actionName)
+            alert.informativeText = localized(
+                "\(shortcut) está asignado a «\(existing)». Usarlo para «\(destination)» lo quitará de «\(existing)».",
+                "\(shortcut) is assigned to “\(existing)”. Using it for “\(destination)” will remove it from “\(existing)”."
+            )
+            let cancel = alert.addButton(withTitle: localized("Cancelar", "Cancel"))
+            cancel.keyEquivalent = "\u{1b}"
+            alert.addButton(withTitle: localized("Reemplazar atajo", "Replace Shortcut"))
+            return alert.runModal() == .alertSecondButtonReturn
+        }
         return true
     }
 

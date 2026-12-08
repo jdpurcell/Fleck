@@ -63,6 +63,8 @@ Fleck checks for new versions once a day; turn that off with `check_for_updates`
 - Type in every pane of a tab at once with Option+Cmd+I.
 - Tab titles follow the title a program sets, such as `ssh`, `vim` or `htop`. A bell in a background tab marks it.
 - On relaunch Fleck restores windows, tabs, splits and their sizes, folders, text size and the text that was on screen.
+- Tabs appear across the top by default. Enable **Vertical tabs** in Settings → Window to move them to the left (`vertical_tabs` in config.json). The bar hides with one tab unless **Always show tab bar** is enabled. Drag tabs to reorder them within the same window.
+- Hold the modifier keys of any tab-switch shortcut for one second to reveal shortcut badges on the tabs.
 - Quick terminal over any app (Ctrl+Option+Space), at the top, bottom or sides of the screen, optionally hidden when it loses focus.
 
 ### Find and open

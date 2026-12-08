@@ -22,6 +22,7 @@ final class BrisaTests: XCTestCase {
     func testOldSessionStillDecodes() throws {
         let old = #"{"windows":[{"frame":"{{0, 0}, {900, 600}}","selectedTab":0,"tabs":[{"split":{"sideBySide":true,"children":[{"pane":{"directory":"/tmp"}},{"pane":{}}]}}]}]}"#
         let session = try JSONDecoder().decode(Session.self, from: Data(old.utf8))
+        XCTAssertNil(session.windows[0].tabBarScrollOffset)
         guard case .split(let sideBySide, let children, let ratios) = session.windows[0].tabs[0] else { return XCTFail("split") }
         XCTAssertTrue(sideBySide)
         XCTAssertNil(ratios)

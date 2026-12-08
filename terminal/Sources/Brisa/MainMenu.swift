@@ -161,10 +161,6 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.addItem(actionItem(localized("Pestaña anterior", "Previous Tab"), "previous_tab", config))
         menu.addItem(actionItem(localized("Pestaña siguiente", "Next Tab"), "next_tab", config))
-        menu.addItem(.separator())
-        for number in 1...9 {
-            menu.addItem(actionItem(localized("Pestaña \(number)", "Tab \(number)"), "tab_\(number)", config))
-        }
         return menu
     }
 }

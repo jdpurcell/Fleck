@@ -16,6 +16,10 @@ struct Config {
     var notifyAfterSeconds = 10
     var clickMovesCursor = true
     var completionStyle = "popup"
+    static let defaultTabSidebarWidth: CGFloat = 210
+    var tabSidebarWidth: CGFloat = defaultTabSidebarWidth
+    var verticalTabs = false
+    var alwaysShowTabBar = false
     var cursorShape = "bar"
     var cursorBlinks = true
     var confirmClose = true
@@ -192,6 +196,37 @@ struct Config {
         setBinding(chord: chord, text: actionName)
     }
 
+    mutating func applyKeyBindings(_ keys: [String: Any]) -> [String] {
+        var problems: [String] = []
+        var entries: [String: String] = [:]
+        for (chord, value) in keys {
+            guard let normalized = Chord.validated(chord) else {
+                problems.append(localized("Atajo \(chord): combinación no reconocida.", "Shortcut \(chord): unrecognized combination."))
+                continue
+            }
+            guard let text = value as? String else {
+                problems.append(localized("Atajo \(chord): el valor debe ser texto.", "Shortcut \(chord): the value must be text."))
+                continue
+            }
+            if text == "none" || KeyAction(parsing: text) != nil {
+                entries[normalized] = text
+            }
+        }
+        // Omitted default chords are replaced by explicit bindings for the same action.
+        let explicitActions = Set(entries.values)
+        for (chord, action) in Config.defaultKeys {
+            let normalized = Chord.normalize(chord)
+            if entries[normalized] == nil, explicitActions.contains(action) {
+                removeBinding(chord: normalized)
+            }
+        }
+        for (chord, text) in entries {
+            if text == "none" { removeBinding(chord: chord) }
+            else { setBinding(chord: chord, text: text) }
+        }
+        return problems
+    }
+
     mutating func resetBindings() {
         bindings = [:]
         bindingTexts = [:]
@@ -215,11 +250,16 @@ struct Config {
         }?.name
     }
 
-    func save() {
-        var keys: [String: String] = bindingTexts
+    var keyBindingsForSaving: [String: String] {
+        var keys = bindingTexts
         for (chord, _) in Config.defaultKeys where bindingTexts[Chord.normalize(chord)] == nil {
             keys[Chord.normalize(chord)] = "none"
         }
+        return keys
+    }
+
+    func save() {
+        let keys = keyBindingsForSaving
         let fileManager = FileManager.default
         var root: [String: Any] = [:]
         if Config.fileOnDiskIsUnreadable {
@@ -248,6 +288,9 @@ struct Config {
             "notify_after_seconds": notifyAfterSeconds,
             "click_moves_cursor": clickMovesCursor,
             "completion_style": completionStyle,
+            "vertical_tabs": verticalTabs,
+            "always_show_tab_bar": alwaysShowTabBar,
+            "tab_sidebar_width": Double(tabSidebarWidth),
             "cursor_shape": cursorShape,
             "cursor_blinks": cursorBlinks,
             "confirm_close": confirmClose,
@@ -378,6 +421,8 @@ struct Config {
         ("cmd+[", "focus_previous_pane"),
         ("cmd+shift+]", "next_tab"),
         ("cmd+shift+[", "previous_tab"),
+        ("ctrl+tab", "next_tab"),
+        ("ctrl+shift+tab", "previous_tab"),
         ("cmd+1", "tab_1"), ("cmd+2", "tab_2"), ("cmd+3", "tab_3"),
         ("cmd+4", "tab_4"), ("cmd+5", "tab_5"), ("cmd+6", "tab_6"),
         ("cmd+7", "tab_7"), ("cmd+8", "tab_8"), ("cmd+9", "tab_9"),
@@ -524,6 +569,11 @@ struct Config {
             }
         }
         choice("completion_style", among: completionStyles, into: \.completionStyle)
+        if let verticalTabs = root["vertical_tabs"] as? Bool { config.verticalTabs = verticalTabs }
+        if let alwaysShow = root["always_show_tab_bar"] as? Bool { config.alwaysShowTabBar = alwaysShow }
+        if let width = root["tab_sidebar_width"] as? Double, width.isFinite {
+            config.tabSidebarWidth = min(max(CGFloat(width), 160), 420)
+        }
         choice("option_as_meta", among: optionAsMetaChoices, into: \.optionAsMeta)
         choice("bell", among: bellChoices, into: \.bell)
         choice("quick_terminal_position", among: quickTerminalPositions, into: \.quickTerminalPosition)
@@ -555,21 +605,7 @@ struct Config {
         }
 
         if let keys = root["keys"] as? [String: Any] {
-            for (chord, value) in keys {
-                guard let normalized = Chord.validated(chord) else {
-                    problems.append(localized("Atajo \(chord): combinación no reconocida.", "Shortcut \(chord): unrecognized combination."))
-                    continue
-                }
-                guard let text = value as? String else {
-                    problems.append(localized("Atajo \(chord): el valor debe ser texto.", "Shortcut \(chord): the value must be text."))
-                    continue
-                }
-                if text == "none" {
-                    config.removeBinding(chord: normalized)
-                } else if KeyAction(parsing: text) != nil {
-                    config.setBinding(chord: normalized, text: text)
-                }
-            }
+            problems += config.applyKeyBindings(keys)
         }
 
         return (config, problems.isEmpty ? nil : problems.joined(separator: "\n"))
@@ -597,6 +633,9 @@ struct Config {
           "notify_after_seconds": \(defaults.notifyAfterSeconds),
           "click_moves_cursor": true,
           "completion_style": "\(defaults.completionStyle)",
+          "vertical_tabs": false,
+          "always_show_tab_bar": false,
+          "tab_sidebar_width": \(Int(defaults.tabSidebarWidth)),
           "cursor_shape": "\(defaults.cursorShape)",
           "cursor_blinks": true,
           "language": "system",

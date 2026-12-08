@@ -61,6 +61,8 @@ Fleck busca versiones nuevas una vez al día; se desactiva con `check_for_update
 - Escribe en todos los paneles de una pestaña a la vez con Opción+Cmd+I.
 - El título de la pestaña sigue al que pone el programa, como `ssh`, `vim` o `htop`. Una campana en una pestaña de fondo la marca.
 - Al reabrir, Fleck restaura ventanas, pestañas, divisiones y sus tamaños, carpetas, tamaño de texto y el texto que había en pantalla.
+- Las pestañas aparecen arriba por defecto. Activa **Pestañas verticales** en Ajustes → Ventana para moverlas a la izquierda (`vertical_tabs` en config.json). La barra se oculta con una sola pestaña salvo que actives **Mostrar siempre la barra de pestañas**. Arrastra las pestañas para reordenarlas dentro de la misma ventana.
+- Mantén pulsados los modificadores de un atajo de pestaña durante un segundo para mostrar los atajos en las pestañas.
 - Terminal rápida sobre cualquier app (Ctrl+Opción+Espacio), arriba, abajo o a los lados de la pantalla, y opcionalmente oculta al perder el foco.
 
 ### Buscar y abrir

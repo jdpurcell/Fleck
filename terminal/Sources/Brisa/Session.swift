@@ -12,6 +12,7 @@ struct SessionWindow: Codable {
     var tabNames: [String?]?
     var tabColors: [String?]?
     var tabProfiles: [String?]?
+    var tabBarScrollOffset: Double? = nil
 }
 
 struct Session: Codable {
