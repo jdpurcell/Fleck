@@ -95,6 +95,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
     }
 
+    @objc func showAbout(_ sender: Any?) {
+        var options: [NSApplication.AboutPanelOptionKey: Any] = [:]
+        if let url = Bundle.main.url(forResource: "Credits", withExtension: "html",
+                                     subdirectory: nil, localization: config.language.resolved.rawValue),
+           let credits = try? NSAttributedString(url: url, options: [.documentType: NSAttributedString.DocumentType.html],
+                                                 documentAttributes: nil) {
+            options[.credits] = credits
+        }
+        NSApp.orderFrontStandardAboutPanel(options: options)
+    }
+
     @objc func openInFleck(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
         let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
         let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []

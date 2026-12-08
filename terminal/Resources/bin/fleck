@@ -2,13 +2,24 @@
 emulate -L zsh
 setopt err_return no_unset
 
+fleck_language=${FLECK_LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}}
+
 usage() {
-  print -r -- "fleck [carpeta]               nueva pestaña / new tab
+  if [[ $fleck_language == es* ]]; then
+    print -r -- "fleck [carpeta]               nueva pestaña
 fleck new-tab [carpeta]
 fleck new-window [carpeta]
 fleck split right|down [carpeta]
-fleck run <comando...>        ejecuta en una pestaña nueva / runs in a new tab
+fleck run <comando...>        ejecuta en una pestaña nueva
 fleck ssh <host>"
+  else
+    print -r -- "fleck [directory]             new tab
+fleck new-tab [directory]
+fleck new-window [directory]
+fleck split right|down [directory]
+fleck run <command...>        runs in a new tab
+fleck ssh <host>"
+  fi
 }
 
 action=new-tab
@@ -46,7 +57,11 @@ esac
 
 directory=${directory:A}
 if [[ $directory == *$'\n'* || $command_text == *[[:cntrl:]]* ]]; then
-  print -u2 -r -- "fleck: caracteres de control no admitidos / control characters are not supported"
+  if [[ $fleck_language == es* ]]; then
+    print -u2 -r -- "fleck: caracteres de control no admitidos"
+  else
+    print -u2 -r -- "fleck: control characters are not supported"
+  fi
   exit 65
 fi
 

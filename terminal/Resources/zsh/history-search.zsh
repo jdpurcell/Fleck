@@ -31,9 +31,14 @@ _brisa_history_render() {
       listing+="  $line"
     fi
   done
-  (( $#reply == 0 )) && listing=$'\n'"  sin coincidencias"
+  local history_label=history no_matches="no matches"
+  if [[ ${FLECK_LANGUAGE:-en} == es ]]; then
+    history_label=historial
+    no_matches="sin coincidencias"
+  fi
+  (( $#reply == 0 )) && listing=$'\n'"  $no_matches"
 
-  PREDISPLAY="historial ($#reply) › "
+  PREDISPLAY="$history_label ($#reply) › "
   BUFFER=$query
   CURSOR=$#BUFFER
   POSTDISPLAY=$listing

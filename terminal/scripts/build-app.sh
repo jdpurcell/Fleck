@@ -29,7 +29,7 @@ cp -R Resources/shell $app/Contents/Resources/shell
 cp -R Resources/bin $app/Contents/Resources/bin
 cp -R Resources/fonts $app/Contents/Resources/fonts
 cp Resources/Fleck.icns $app/Contents/Resources/Fleck.icns
-cp Resources/Credits.html $app/Contents/Resources/Credits.html
+cp -R Resources/en.lproj Resources/es.lproj $app/Contents/Resources/
 cp -R Resources/licenses $app/Contents/Resources/licenses
 for resource_bundle in $products/*.bundle(N); do
   cp -R $resource_bundle $app/Contents/Resources/

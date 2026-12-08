@@ -71,7 +71,11 @@ _brisa_jump() {
   if [[ -n $best ]]; then
     builtin cd -- $best
   else
-    print -u2 "z: sin coincidencias para: $*"
+    if [[ ${FLECK_LANGUAGE:-en} == es ]]; then
+      print -u2 "z: sin coincidencias para: $*"
+    else
+      print -u2 "z: no matches for: $*"
+    fi
     return 1
   fi
 }

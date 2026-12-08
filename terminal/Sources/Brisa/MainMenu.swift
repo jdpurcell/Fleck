@@ -57,7 +57,7 @@ enum MainMenu {
 
     private static func applicationMenu(_ config: Config) -> NSMenu {
         let menu = NSMenu()
-        menu.addItem(standardItem(localized("Acerca de Fleck", "About Fleck"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        menu.addItem(standardItem(localized("Acerca de Fleck", "About Fleck"), #selector(AppDelegate.showAbout(_:))))
         menu.addItem(.separator())
         menu.addItem(actionItem(localized("Ajustes…", "Settings…"), "open_config", config))
         menu.addItem(actionItem(localized("Recargar ajustes", "Reload Settings"), "reload_config", config))
