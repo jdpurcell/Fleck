@@ -18,6 +18,7 @@ final class SettingsModel: ObservableObject {
     }()
 
     static var shortcutActions: [(name: String, label: String)] { [
+        ("show_completions", localized("Mostrar completados", "Show Completions")),
         ("new_tab", localized("Nueva pestaña", "New Tab")),
         ("new_window", localized("Nueva ventana", "New Window")),
         ("close_pane", localized("Cerrar panel", "Close Pane")),
@@ -278,6 +279,10 @@ struct SettingsView: View {
                     .disabled(!model.config.restoreSession)
             }
             Section(localized("Línea de comando", "Command line")) {
+                Picker(localized("Estilo de completado", "Completion style"), selection: model.binding(\.completionStyle)) {
+                    Text(localized("Ventana emergente", "Popup")).tag("popup")
+                    Text("Terminal").tag("terminal")
+                }
                 Toggle(localized("Clic mueve el cursor", "Click moves the cursor"), isOn: model.binding(\.clickMovesCursor))
                 Toggle(localized("Confirmar al pegar varias líneas, sudo o rm", "Confirm before pasting multiple lines, sudo or rm"), isOn: model.binding(\.confirmRiskyPaste))
                 Toggle(localized("Copiar al seleccionar", "Copy on select"), isOn: model.binding(\.copyOnSelect))

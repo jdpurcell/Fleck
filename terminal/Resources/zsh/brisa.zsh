@@ -34,3 +34,4 @@ builtin source $BRISA_ZSH/completion.zsh
 builtin source $BRISA_ZSH/images.zsh
 
 (( $+functions[_zsh_autosuggest_start] )) && _zsh_autosuggest_start
+builtin source $BRISA_ZSH/completion-popup.zsh

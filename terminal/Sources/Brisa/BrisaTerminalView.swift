@@ -46,6 +46,11 @@ final class BrisaTerminalView: LocalProcessTerminalView {
     private var lastOutputEnd = -1
     private var lastTrimmedLines = 0
 
+    var completionStyle = "popup" {
+        didSet {
+            if completionStyle != oldValue { dismissCompletions() }
+        }
+    }
     var clickMovesCursor = true
     var confirmsRiskyPaste = true
     var onCommandStarted: (() -> Void)?
@@ -59,6 +64,20 @@ final class BrisaTerminalView: LocalProcessTerminalView {
     var onOpenLinkRequest: ((String) -> Void)?
     var onRunCommandRequest: ((String) -> Void)?
     var supportsShellCursorMoves = true
+
+    private let completionPopup = CompletionPopup()
+    private var completionRequest = 0
+    private var pendingCompletions: [CompletionCandidate] = []
+    private var completionResponseStarted = false
+    private var isWaitingForCompletions = false
+    private var completionFromTab = false
+    private var completionRefreshWork: DispatchWorkItem?
+    private var completionIsRefreshing = false
+    private var completionAcceptWhenReady = false
+    private var completionPendingMove = 0
+    var completionPopupIsVisible: Bool { completionPopup.isVisible }
+    var completionPopupIsUpdating: Bool { completionPopup.isUpdating }
+    var completionCandidates: [CompletionCandidate] { pendingCompletions }
 
     private var accessibleLinesCache: (lines: [String], firstRow: Int, time: TimeInterval)?
     private var accessibilityChangeIsScheduled = false
@@ -191,6 +210,8 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         guard let kind = parts.first else { return }
 
         switch kind {
+        case "completion-begin", "completion-item", "completion-end", "completion-cancel":
+            DispatchQueue.main.async { [weak self] in self?.receiveCompletions(message) }
         case "input":
             let input = String(message.dropFirst("input;".count)).removingPercentEncoding
             withState { $0.inputScalars = input.map { Array($0.unicodeScalars) } }
@@ -338,6 +359,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
 
     override func scrolled(source: TerminalView, position: Double) {
         super.scrolled(source: source, position: position)
+        dismissCompletions()
         onViewportChange?()
     }
 
@@ -345,6 +367,163 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         super.rangeChanged(source: source, startY: startY, endY: endY)
         onViewportChange?()
         noteAccessibleTextChanged()
+    }
+
+    @discardableResult
+    func requestCompletions(fromTab: Bool = false) -> Bool {
+        guard supportsShellCursorMoves, isAtPrompt,
+              let viewport = viewportSnapshot(), !viewport.mouseIsReported else { return false }
+        if completionStyle == "terminal" {
+            guard !fromTab else { return false }
+            dismissCompletions()
+            send(Array("\u{1b}[7779~".utf8))
+            return true
+        }
+        dismissCompletions()
+        isWaitingForCompletions = true
+        completionFromTab = fromTab
+        sendCompletionRequest(mode: fromTab ? 1 : 0)
+        return true
+    }
+
+    private func sendCompletionRequest(mode: Int) {
+        isWaitingForCompletions = true
+        send(Array("\u{1b}[7777~\(completionRequest);\(mode);".utf8))
+    }
+
+    private func scheduleCompletionRefresh() {
+        completionRefreshWork?.cancel()
+        completionRequest = completionRequest % 999_999 + 1
+        completionResponseStarted = false
+        isWaitingForCompletions = false
+        pendingCompletions.removeAll()
+        completionIsRefreshing = true
+        completionAcceptWhenReady = false
+        completionPendingMove = 0
+        completionPopup.isUpdating = true
+        let request = completionRequest
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.completionRequest == request, self.completionRefreshWork != nil else { return }
+            self.startCompletionRefresh()
+        }
+        completionRefreshWork = work
+        // Let the original key reach ZLE, and coalesce rapid typing.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06, execute: work)
+    }
+
+    private func startCompletionRefresh() {
+        guard completionRefreshWork != nil else { return }
+        completionRefreshWork?.cancel()
+        completionRefreshWork = nil
+        sendCompletionRequest(mode: completionFromTab ? 3 : 2)
+    }
+
+    func dismissCompletions() {
+        completionRefreshWork?.cancel()
+        completionRefreshWork = nil
+        completionIsRefreshing = false
+        completionAcceptWhenReady = false
+        completionPendingMove = 0
+        completionRequest = completionRequest % 999_999 + 1
+        isWaitingForCompletions = false
+        completionResponseStarted = false
+        pendingCompletions.removeAll()
+        completionPopup.dismiss()
+    }
+
+    private func receiveCompletions(_ message: String) {
+        let fields = message.split(separator: ";", maxSplits: 4, omittingEmptySubsequences: false)
+        guard fields.count >= 2, Int(fields[1]) == completionRequest,
+              isWaitingForCompletions, isAtPrompt, window?.firstResponder === self else { return }
+        switch fields[0] {
+        case "completion-cancel":
+            let completeNewArgument = completionAcceptWhenReady
+            dismissCompletions()
+            if completeNewArgument { requestCompletions(fromTab: true) }
+        case "completion-begin":
+            pendingCompletions.removeAll()
+            completionResponseStarted = true
+        case "completion-item":
+            guard completionResponseStarted, fields.count == 5, pendingCompletions.count < 200,
+                  let index = Int(fields[2]), index > 0,
+                  let label = String(fields[4]).removingPercentEncoding,
+                  let display = Self.sanitizedFullCommand(label) else { return }
+            pendingCompletions.append(CompletionCandidate(index: index, label: display, isDirectory: fields[3] == "1"))
+        case "completion-end":
+            guard completionResponseStarted, let viewport = viewportSnapshot(), let size = cellSize else { return }
+            isWaitingForCompletions = false
+            if completionFromTab && !completionIsRefreshing && pendingCompletions.count < 2 {
+                dismissCompletions()
+                return
+            }
+            let request = completionRequest
+            completionPopup.onCancel = { [weak self] in self?.dismissCompletions() }
+            completionPopup.onAccept = { [weak self] item in
+                guard let self, self.completionRequest == request else { return }
+                self.send(Array("\u{1b}[7778~\(request);\(item.index);".utf8))
+                if item.isDirectory {
+                    // The accept and refresh widgets reach ZLE in this order.
+                    self.scheduleCompletionRefresh()
+                    self.startCompletionRefresh()
+                } else {
+                    self.dismissCompletions()
+                }
+            }
+            let y = isFlipped ? CGFloat(viewport.cursor.y) * size.height
+                : bounds.height - CGFloat(viewport.cursor.y + 1) * size.height
+            let rect = NSRect(x: CGFloat(viewport.cursor.x) * size.width, y: y, width: size.width, height: size.height)
+            completionPopup.show(pendingCompletions, near: rect, in: self)
+            completionIsRefreshing = false
+            if !pendingCompletions.isEmpty {
+                completionPopup.move(by: completionPendingMove % pendingCompletions.count)
+            }
+            completionPendingMove = 0
+            if completionAcceptWhenReady {
+                completionAcceptWhenReady = false
+                completionPopup.acceptSelection()
+            }
+        default: break
+        }
+    }
+
+    // Called before app shortcuts and broadcast handling so popup navigation
+    // never reaches ZLE or another pane.
+    func handleCompletionKey(_ event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        if completionPopup.isVisible, modifiers.isEmpty {
+            switch event.keyCode {
+            case 125, 126:
+                let delta = event.keyCode == 125 ? 1 : -1
+                if completionIsRefreshing {
+                    completionPendingMove += delta
+                    startCompletionRefresh()
+                } else {
+                    completionPopup.move(by: delta)
+                }
+                return true
+            case 48:
+                if completionIsRefreshing {
+                    completionAcceptWhenReady = true
+                    startCompletionRefresh()
+                } else {
+                    completionPopup.acceptSelection()
+                }
+                return true
+            case 53: dismissCompletions(); return true
+            default: break
+            }
+        }
+        if completionPopup.isVisible, modifiers.isSubset(of: [.shift, .option]) {
+            let isText = event.characters?.unicodeScalars.contains {
+                !CharacterSet.controlCharacters.contains($0) && !(0xF700...0xF8FF).contains($0.value)
+            } == true
+            if isText || event.keyCode == 51 || event.keyCode == 117 {
+                scheduleCompletionRefresh()
+                return false
+            }
+        }
+        if completionPopup.isVisible || isWaitingForCompletions { dismissCompletions() }
+        return false
     }
 
     func jumpToPrompt(previous: Bool) {
@@ -457,6 +636,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        dismissCompletions()
         mouseDownEvent = event
         mouseDownViewportTopRow = viewportSnapshot()?.topRow
         mouseDownTrimmedLines = viewportSnapshot()?.trimmedLines

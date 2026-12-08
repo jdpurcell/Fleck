@@ -176,6 +176,8 @@ final class BrisaTests: XCTestCase {
 
     func testConfigChoices() {
         var config = Config()
+        XCTAssertEqual(config.completionStyle, "popup")
+        XCTAssertEqual(Config.completionStyles, ["popup", "terminal"])
         XCTAssertNil(config.optionMetaSide)
         config.optionAsMeta = "left"
         XCTAssertEqual(config.optionMetaSide, .left)

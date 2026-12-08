@@ -295,6 +295,7 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
         terminal.caretColor = config.cursor
         terminal.selectedTextBackgroundColor = config.selection
         terminal.changeScrollback(config.scrollback)
+        terminal.completionStyle = config.completionStyle
         terminal.clickMovesCursor = config.clickMovesCursor
         terminal.confirmsRiskyPaste = config.confirmRiskyPaste
         failureGutter.frame = NSRect(x: max(config.padding - 5, 1), y: 0, width: 2, height: bounds.height)

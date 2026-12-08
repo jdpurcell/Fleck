@@ -7,7 +7,7 @@ enum KeyAction {
     case snippet(String)
 
     static let appActionNames: Set<String> = [
-        "copy", "paste", "select_all", "clear", "find", "find_next", "find_previous",
+        "show_completions", "copy", "paste", "select_all", "clear", "find", "find_next", "find_previous",
         "new_tab", "new_window", "close_pane", "split_right", "split_down",
         "focus_next_pane", "focus_previous_pane", "next_tab", "previous_tab",
         "tab_1", "tab_2", "tab_3", "tab_4", "tab_5", "tab_6", "tab_7", "tab_8", "tab_9",

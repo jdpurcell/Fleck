@@ -15,6 +15,7 @@ struct Config {
     var restoreSession = true
     var notifyAfterSeconds = 10
     var clickMovesCursor = true
+    var completionStyle = "popup"
     var cursorShape = "bar"
     var cursorBlinks = true
     var confirmClose = true
@@ -50,6 +51,7 @@ struct Config {
         ansiHex.compactMap { Config.hexColor($0) }.map(Config.terminalColor)
     }
 
+    static let completionStyles = ["popup", "terminal"]
     static let cursorShapes = ["bar", "block", "underline"]
     static let optionAsMetaChoices = ["off", "left", "right", "both"]
     static let bellChoices = ["none", "sound", "visual", "both"]
@@ -245,6 +247,7 @@ struct Config {
             "restore_session": restoreSession,
             "notify_after_seconds": notifyAfterSeconds,
             "click_moves_cursor": clickMovesCursor,
+            "completion_style": completionStyle,
             "cursor_shape": cursorShape,
             "cursor_blinks": cursorBlinks,
             "confirm_close": confirmClose,
@@ -361,6 +364,7 @@ struct Config {
         ("cmd+v", "paste"),
         ("cmd+a", "select_all"),
         ("cmd+k", "clear"),
+        ("cmd+shift+space", "show_completions"),
         ("cmd+f", "find"),
         ("cmd+g", "find_next"),
         ("cmd+shift+g", "find_previous"),
@@ -519,6 +523,7 @@ struct Config {
                 problems.append(localized("\(key) debe ser uno de: \(list).", "\(key) must be one of: \(list)."))
             }
         }
+        choice("completion_style", among: completionStyles, into: \.completionStyle)
         choice("option_as_meta", among: optionAsMetaChoices, into: \.optionAsMeta)
         choice("bell", among: bellChoices, into: \.bell)
         choice("quick_terminal_position", among: quickTerminalPositions, into: \.quickTerminalPosition)
@@ -593,6 +598,7 @@ struct Config {
           "restore_session": true,
           "notify_after_seconds": \(defaults.notifyAfterSeconds),
           "click_moves_cursor": true,
+          "completion_style": "\(defaults.completionStyle)",
           "cursor_shape": "\(defaults.cursorShape)",
           "cursor_blinks": true,
           "language": "system",

@@ -144,7 +144,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private func handleKeyDown(_ event: NSEvent) -> Bool {
         guard let controller = controllers.first(where: { $0.window === event.window }),
               controller.focusedTerminal?.hasMarkedText() != true else { return false }
+        if controller.focusedTerminal?.handleCompletionKey(event) == true { return true }
         guard let chord = Chord.from(event), let action = config.bindings[chord] else {
+            if event.keyCode == 48,
+               event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
+               controller.focusedTerminal?.requestCompletions(fromTab: true) == true {
+                return true
+            }
             controller.broadcast(keyEvent: event)
             return false
         }
@@ -171,6 +177,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @discardableResult
     private func perform(_ actionName: String, in controller: TerminalWindowController?) -> Bool {
         switch actionName {
+        case "show_completions":
+            controller?.focusedTerminal?.requestCompletions()
         case "copy":
             guard let terminal = controller?.focusedTerminal else { return false }
             if terminal.selectionActive {
