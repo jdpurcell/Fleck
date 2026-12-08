@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.png" width="800" alt="Fleck with two split panes: a git log on the left; on the right a failed command marked in red, the git-aware prompt and a grey autosuggestion">
+  <img width="715" height="388" alt="Fleck" src="https://github.com/user-attachments/assets/a2c610c9-7fee-444b-add8-46bed8480206" />
 </p>
 
 A lightweight terminal for macOS, written in Swift on top of [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). It ships with what you would normally install separately: Warp-style line editing, autosuggestions, syntax highlighting, a git-aware prompt and history search. It installs nothing on your system and never touches your `.zshrc`.
@@ -163,10 +163,6 @@ Configure these repository secrets:
 - `APPLE_ID_PASS`: Apple app-specific password.
 
 Missing credentials fail the release build. Packaging uses only native macOS tools: CI tries the existing Finder styling for up to 30 seconds, then falls back to a plain DMG if Finder is unavailable. Local `build-dmg.sh` builds still require the styled layout by default. The filename is `Fleck-<version>.dmg`, using the version in `terminal/scripts/build-app.sh`.
-
-## Contributing
-
-Issues and pull requests are welcome. For larger changes, open an issue first to discuss them.
 
 ## License
 
