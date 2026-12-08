@@ -149,6 +149,19 @@ swift test                                      # pruebas unitarias
 
 Primero sube `version` en `terminal/scripts/build-app.sh` y publica el DMG en el release `v<versión>` de `jdpurcell/Fleck`.
 
+### GitHub Actions
+
+Ejecuta **Actions → Release → Run workflow** para crear un DMG universal en `xcode-27`. El workflow firma y notariza la app, adjunta su ticket antes de empaquetarla y después firma, notariza y adjunta el ticket del DMG. El DMG se sube como un único artefacto sin ZIP; no se publica automáticamente en GitHub Releases.
+
+Configura estos secretos del repositorio:
+
+- `APPLE_DEVID_APP_CERT_DATA`: certificado Developer ID Application `.p12` codificado en base64.
+- `APPLE_DEVID_APP_CERT_PASS`: contraseña del certificado.
+- `APPLE_ID_USER`: Apple ID para la notarización.
+- `APPLE_ID_PASS`: contraseña de aplicación de Apple.
+
+La compilación falla si faltan las credenciales. El empaquetado solo utiliza herramientas nativas de macOS: CI intenta aplicar el diseño de Finder durante un máximo de 30 segundos y genera un DMG sencillo si Finder no está disponible. Las compilaciones locales con `build-dmg.sh` siguen exigiendo el diseño por defecto. El nombre es `Fleck-<versión>.dmg`, con la versión de `terminal/scripts/build-app.sh`.
+
 ## Contribuir
 
 Los issues y pull requests son bienvenidos. Para cambios grandes, abre primero un issue para hablarlo.
