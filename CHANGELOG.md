@@ -1,6 +1,42 @@
 # Changelog
 
-All notable changes to Brisa are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+All notable changes to Fleck are documented here. Entries before 0.6.1 describe upstream Brisa releases. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.6.2] - 2026-12-09
+
+### Added
+
+- Optional full directory paths in tab titles, with truncation that preserves the beginning of the final directory name. Off by default.
+- Tab context menu with Rename, Tab Color, Close Tab, and Close Other Tabs, including a combined confirmation for running commands.
+- Independent “Quit when the last window closes” setting, off by default.
+
+### Changed
+
+- Completion popup now shows file, directory, option, and other-candidate icons, plus command descriptions, with tighter spacing and content-based width.
+- The new-tab button follows the tabs while they fit and stays pinned at the edge when they overflow. New tabs open immediately after the active tab.
+- Quick Terminal’s global shortcut now uses the standard recorder in Settings > Shortcuts. Clearing it disables global listening without changing quit behavior.
+- Shortcut recording supports clearing bindings with Delete and confirms conflicts between global and app-only shortcuts.
+- Snippet editor now has aligned, bordered fields, and visible placeholders.
+
+### Fixed
+
+- Mouse selections released below the terminal now become editable when they remain within the input. Double-click drags starting before or after the input extend by whole words.
+- Tab spinners and color indicators no longer disappear when earlier tabs close or tabs are reordered.
+- Editing selections survive redraw-only shell widgets while changes to the input or caret invalidate stale selections.
+- Directory tracking accepts both kernel and Foundation hostname aliases, including short names.
+
+## [0.6.1] - 2026-12-07
+
+### Changed
+
+- Improved mouse editing: editable selections, drag selection, word and whole-input selection, and better handling of wrapped and multiline input.
+- New completion popup: browse and choose shell completions, with the original terminal-style completion available as an option.
+- Customizable tabs: horizontal or vertical layouts, adjustable sidebar width, drag-to-reorder, middle-click closing, and optional hiding with a single tab.
+- Shortcut improvements: hold a shortcut’s modifiers to reveal tab shortcut badges. Added numbered-tab shortcuts to Settings and confirmation before replacing an existing shortcut.
+- Removed automatic update downloading: update checking remains, with downloads handled through the GitHub release page.
+- Refreshed macOS appearance, including modern window controls.
+- Fixed directory tracking on Macs with inconsistent hostnames, which could prevent tab titles and saved session directories from updating when changing folders.
+- Fleck branding and isolated settings, plus English/Spanish translation fixes and more tolerant handling of unknown shortcut actions.
 
 ## [0.5.1] - 2026-12-05
 
@@ -69,6 +105,8 @@ First public release.
 - Command blocks, command palette, frequent folders with `z` and a global quick terminal.
 - Four built-in themes (Bruma, Tinta, Grafito, Papel) and a settings window.
 
+[0.6.2]: https://github.com/jdpurcell/Fleck/releases/tag/v0.6.2
+[0.6.1]: https://github.com/jdpurcell/Fleck/releases/tag/v0.6.1
 [0.5.1]: https://github.com/KevinArce98/brisa/releases/tag/v0.5.1
 [0.5.0]: https://github.com/KevinArce98/brisa/releases/tag/v0.5.0
 [0.4.0]: https://github.com/KevinArce98/brisa/releases/tag/v0.4.0
