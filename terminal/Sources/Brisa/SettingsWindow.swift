@@ -3,7 +3,15 @@ import SwiftUI
 
 final class SettingsModel: ObservableObject {
     @Published var config: Config
-    @Published var recordingAction: String?
+    @Published var recordingAction: String? {
+        didSet {
+            if (oldValue == nil) != (recordingAction == nil) { onRecordingChange?(recordingAction != nil) }
+        }
+    }
+    var onRecordingChange: ((Bool) -> Void)?
+    static var globalQuickTerminalShortcut: (name: String, label: String) {
+        ("quick_terminal_global", localized("Terminal rápida (global)", "Quick Terminal (global)"))
+    }
     var onChange: ((Config) -> Void)?
     var onImportTheme: (() -> Void)?
 
@@ -132,6 +140,7 @@ final class SettingsModel: ObservableObject {
     }
 
     static func actionLabel(for binding: String) -> String {
+        if binding == globalQuickTerminalShortcut.name { return globalQuickTerminalShortcut.label }
         if let action = shortcutActions.first(where: { $0.name == binding }) { return action.label }
         if case .snippet(let name)? = KeyAction(parsing: binding) {
             return localized("Snippet: \(name)", "Snippet: \(name)")
@@ -142,15 +151,41 @@ final class SettingsModel: ObservableObject {
     @discardableResult
     func assignShortcut(chord: String, toAction actionName: String, confirmReplacement: (String) -> Bool) -> Bool {
         let normalized = Chord.normalize(chord)
-        if let existing = config.bindingTexts[normalized], existing != actionName,
-           !confirmReplacement(Self.actionLabel(for: existing)) { return false }
-        update { $0.assign(chord: normalized, toAction: actionName) }
+        let globalAction = Self.globalQuickTerminalShortcut.name
+        var conflicts: [String] = []
+        if let existing = config.bindingTexts[normalized], existing != actionName {
+            conflicts.append(Self.actionLabel(for: existing))
+        }
+        if actionName != globalAction, !config.quickTerminalHotkey.isEmpty,
+           Chord.normalize(config.quickTerminalHotkey) == normalized {
+            conflicts.append(Self.globalQuickTerminalShortcut.label)
+        }
+        if !conflicts.isEmpty, !confirmReplacement(conflicts.joined(separator: ", ")) { return false }
+        update { config in
+            if actionName == globalAction {
+                config.removeBinding(chord: normalized)
+                config.quickTerminalHotkey = normalized
+            } else {
+                if Chord.normalize(config.quickTerminalHotkey) == normalized { config.quickTerminalHotkey = "" }
+                config.assign(chord: normalized, toAction: actionName)
+            }
+        }
         return true
     }
 
+    func clearShortcut(for actionName: String) {
+        update { config in
+            if actionName == Self.globalQuickTerminalShortcut.name { config.quickTerminalHotkey = "" }
+            else {
+                for (chord, action) in config.bindingTexts where action == actionName { config.removeBinding(chord: chord) }
+            }
+        }
+    }
+
     func chordLabel(for actionName: String) -> String {
-        guard let chord = config.firstChord(for: actionName) else { return localized("Sin atajo", "No shortcut") }
-        return SettingsModel.display(chord)
+        let chord = actionName == Self.globalQuickTerminalShortcut.name
+            ? config.quickTerminalHotkey : config.firstChord(for: actionName) ?? ""
+        return chord.isEmpty ? localized("Sin atajo", "No shortcut") : SettingsModel.display(Chord.normalize(chord))
     }
 
     static func display(_ chord: String) -> String {
@@ -339,10 +374,9 @@ struct SettingsView: View {
             }
             Section(localized("Cierre", "Closing")) {
                 Toggle(localized("Confirmar al cerrar con un comando en ejecución", "Confirm before closing while a command is running"), isOn: model.binding(\.confirmClose))
+                Toggle(localized("Salir al cerrar la última ventana", "Quit when the last window closes"), isOn: model.binding(\.quitOnLastWindowClose))
             }
             Section(localized("Terminal rápida", "Quick Terminal")) {
-                Toggle(localized("Atajo global \(SettingsModel.display(Chord.normalize(model.config.quickTerminalHotkey)))", "Global shortcut \(SettingsModel.display(Chord.normalize(model.config.quickTerminalHotkey)))"), isOn: model.binding(\.quickTerminalEnabled))
-                HotkeyField(model: model)
                 Picker(localized("Posición", "Position"), selection: model.binding(\.quickTerminalPosition)) {
                     Text(localized("Arriba", "Top")).tag("top")
                     Text(localized("Abajo", "Bottom")).tag("bottom")
@@ -394,7 +428,7 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             Form {
                 Section {
-                    ForEach(SettingsModel.shortcutActions, id: \.name) { action in
+                    ForEach(SettingsModel.shortcutActions + [SettingsModel.globalQuickTerminalShortcut], id: \.name) { action in
                         HStack {
                             Text(action.label)
                             Spacer()
@@ -405,14 +439,14 @@ struct SettingsView: View {
                         }
                     }
                 } footer: {
-                    Text(localized("Clic en un atajo y presiona la combinación nueva. Esc cancela. Los atajos de edición de texto se cambian en config.json.", "Click a shortcut and press the new combination. Esc cancels. Text editing shortcuts are changed in config.json."))
+                    Text(localized("Clic en un atajo y presiona la combinación nueva. Esc cancela. Borrar elimina el atajo. Los atajos de edición de texto se cambian en config.json.", "Click a shortcut and press the new combination. Esc cancels. Delete clears the shortcut. Text editing shortcuts are changed in config.json."))
                 }
             }
             .formStyle(.grouped)
             HStack {
                 Button(localized("Restablecer atajos", "Reset Shortcuts")) {
                     model.recordingAction = nil
-                    model.update { $0.resetBindings() }
+                    model.update { $0.resetBindings(); $0.quickTerminalHotkey = Config().quickTerminalHotkey }
                 }
                 Spacer()
                 Button(localized("Abrir config.json", "Open config.json")) {
@@ -421,24 +455,6 @@ struct SettingsView: View {
             }
             .padding(12)
         }
-    }
-}
-
-struct HotkeyField: View {
-    @ObservedObject var model: SettingsModel
-    @State private var text = ""
-
-    var body: some View {
-        TextField(localized("Atajo (Intro para aplicar)", "Shortcut (Return to apply)"), text: $text)
-            .onAppear { text = model.config.quickTerminalHotkey }
-            .onSubmit {
-                guard let chord = Chord.validated(text), chord.contains("+") else {
-                    text = model.config.quickTerminalHotkey
-                    NSSound.beep()
-                    return
-                }
-                model.update { $0.quickTerminalHotkey = chord }
-            }
     }
 }
 
@@ -487,13 +503,19 @@ extension SettingsView {
     }
 }
 
-final class SettingsWindowController: NSWindowController {
+final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private let model: SettingsModel
     private var keyMonitor: Any?
 
     var onChange: ((Config) -> Void)? {
         get { model.onChange }
         set { model.onChange = newValue }
+    }
+
+    var isRecordingShortcut: Bool { model.recordingAction != nil }
+    var onRecordingChange: ((Bool) -> Void)? {
+        get { model.onRecordingChange }
+        set { model.onRecordingChange = newValue }
     }
 
     var onImportTheme: (() -> Void)? {
@@ -509,6 +531,7 @@ final class SettingsWindowController: NSWindowController {
         window.tabbingMode = .disallowed
         window.isReleasedWhenClosed = false
         super.init(window: window)
+        window.delegate = self
         updateTitle()
 
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -525,9 +548,18 @@ final class SettingsWindowController: NSWindowController {
             model.recordingAction = nil
             return true
         }
+        if [51, 117].contains(event.keyCode), event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty {
+            model.clearShortcut(for: actionName)
+            model.recordingAction = nil
+            return true
+        }
         let modifiers = event.modifierFlags.intersection([.command, .option, .control])
         guard !modifiers.isEmpty, let chord = Chord.from(event) else { return true }
-        model.recordingAction = nil
+        if actionName == SettingsModel.globalQuickTerminalShortcut.name, !GlobalHotkey.isSupported(chord: chord) {
+            NSSound.beep()
+            return true
+        }
+        defer { model.recordingAction = nil }
         model.assignShortcut(chord: chord, toAction: actionName) { existing in
             let alert = NSAlert()
             alert.alertStyle = .warning
@@ -545,6 +577,8 @@ final class SettingsWindowController: NSWindowController {
         }
         return true
     }
+
+    func windowWillClose(_ notification: Notification) { model.recordingAction = nil }
 
     func updateTitle() {
         window?.title = localized("Ajustes", "Settings")

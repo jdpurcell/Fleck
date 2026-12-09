@@ -17,6 +17,12 @@ final class GlobalHotkey {
     private var handlerReference: EventHandlerRef?
     var onPress: (() -> Void)?
 
+    static func isSupported(chord: String) -> Bool {
+        guard let normalized = Chord.validated(chord) else { return false }
+        let parts = normalized.split(separator: "+")
+        return parts.count > 1 && parts.last.map { keyCodes[String($0)] != nil } == true
+    }
+
     @discardableResult
     func register(chord: String) -> Bool {
         unregister()

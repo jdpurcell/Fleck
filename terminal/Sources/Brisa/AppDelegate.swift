@@ -136,7 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        !config.quickTerminalEnabled
+        config.quitOnLastWindowClose
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -339,9 +339,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func registerQuickTerminalHotkey() {
-        guard config.quickTerminalEnabled else {
+        guard !config.quickTerminalHotkey.isEmpty, settingsWindowController?.isRecordingShortcut != true else {
             quickTerminalHotkey.unregister()
-            quickTerminal?.window?.performClose(nil)
             return
         }
         let registered = quickTerminalHotkey.register(chord: config.quickTerminalHotkey)
@@ -352,9 +351,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             alert.messageText = localized("Atajo global no disponible", "Global shortcut unavailable")
             alert.informativeText = localized(
                 "No se pudo registrar \(config.quickTerminalHotkey) para la terminal rápida. "
-                    + "Otra app lo usa o la combinación no es válida. Cámbialo en quick_terminal_hotkey de config.json.",
+                    + "Otra app lo usa o la combinación no es válida. Cámbialo en Ajustes → Atajos.",
                 "Could not register \(config.quickTerminalHotkey) for the quick terminal. "
-                    + "Another app uses it or the combination is not valid. Change quick_terminal_hotkey in config.json."
+                    + "Another app uses it or the combination is not valid. Change it in Settings → Shortcuts."
             )
             alert.runModal()
         }
@@ -812,6 +811,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             controller.onImportTheme = { [weak self] in
                 self?.importTheme()
             }
+            controller.onRecordingChange = { [weak self] recording in
+                if recording { self?.quickTerminalHotkey.unregister() }
+                else { self?.registerQuickTerminalHotkey() }
+            }
             settingsWindowController = controller
         }
         settingsWindowController?.show(config: config)
@@ -820,8 +823,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private func applyConfig(_ newConfig: Config, save: Bool, syncsSettings: Bool = true) {
         let bindingsChanged = newConfig.bindingTexts != config.bindingTexts
         let languageChanged = newConfig.language != config.language
-        let quickTerminalChanged = newConfig.quickTerminalEnabled != config.quickTerminalEnabled
-            || newConfig.quickTerminalHotkey != config.quickTerminalHotkey
+        let quickTerminalChanged = newConfig.quickTerminalHotkey != config.quickTerminalHotkey
         let quickTerminalPlacementChanged = newConfig.quickTerminalPosition != config.quickTerminalPosition
             || newConfig.quickTerminalSize != config.quickTerminalSize
             || newConfig.quickTerminalScreen != config.quickTerminalScreen

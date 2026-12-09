@@ -25,7 +25,7 @@ struct Config {
     var cursorBlinks = true
     var confirmClose = true
     var confirmRiskyPaste = true
-    var quickTerminalEnabled = true
+    var quitOnLastWindowClose = false
     var quickTerminalHotkey = "ctrl+opt+space"
     var language = Language.system
     var clipboardRead = false
@@ -273,6 +273,7 @@ struct Config {
             root = existing
         }
 
+        root.removeValue(forKey: "quick_terminal")
         let known: [String: Any] = [
             "font": ["family": fontFamily, "size": Double(fontSize)],
             "theme": [
@@ -297,7 +298,7 @@ struct Config {
             "cursor_blinks": cursorBlinks,
             "confirm_close": confirmClose,
             "confirm_risky_paste": confirmRiskyPaste,
-            "quick_terminal": quickTerminalEnabled,
+            "quit_on_last_window_close": quitOnLastWindowClose,
             "quick_terminal_hotkey": quickTerminalHotkey,
             "language": language.rawValue,
             "clipboard_read": clipboardRead,
@@ -482,6 +483,13 @@ struct Config {
         return bindings.filter { $0.value.name == actionName }.keys.sorted().first
     }
 
+    mutating func applyQuickTerminalSettings(_ root: [String: Any]) {
+        if let quit = root["quit_on_last_window_close"] as? Bool { quitOnLastWindowClose = quit }
+        if let hotkey = root["quick_terminal_hotkey"] as? String { quickTerminalHotkey = hotkey }
+        // Preserve the old global-shortcut opt-out without tying it to quitting.
+        if root["quick_terminal"] as? Bool == false { quickTerminalHotkey = "" }
+    }
+
     static func load() -> (config: Config, problem: String?) {
         var config = Config()
         config.resetBindings()
@@ -553,8 +561,7 @@ struct Config {
         if let blinks = root["cursor_blinks"] as? Bool { config.cursorBlinks = blinks }
         if let confirm = root["confirm_close"] as? Bool { config.confirmClose = confirm }
         if let confirm = root["confirm_risky_paste"] as? Bool { config.confirmRiskyPaste = confirm }
-        if let quick = root["quick_terminal"] as? Bool { config.quickTerminalEnabled = quick }
-        if let hotkey = root["quick_terminal_hotkey"] as? String, !hotkey.isEmpty { config.quickTerminalHotkey = hotkey }
+        config.applyQuickTerminalSettings(root)
         if let allowed = root["clipboard_read"] as? Bool { config.clipboardRead = allowed }
         if let secure = root["secure_keyboard_entry"] as? Bool { config.secureKeyboardEntry = secure }
         if let editor = root["editor"] as? String, !editor.isEmpty { config.editor = editor }
@@ -633,6 +640,8 @@ struct Config {
           "background_opacity": \(defaults.backgroundOpacity),
           "scrollback": \(defaults.scrollback),
           "restore_session": true,
+          "quit_on_last_window_close": false,
+          "quick_terminal_hotkey": "\(defaults.quickTerminalHotkey)",
           "notify_after_seconds": \(defaults.notifyAfterSeconds),
           "click_moves_cursor": true,
           "completion_style": "\(defaults.completionStyle)",
