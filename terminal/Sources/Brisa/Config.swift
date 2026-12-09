@@ -20,6 +20,7 @@ struct Config {
     var tabSidebarWidth: CGFloat = defaultTabSidebarWidth
     var verticalTabs = false
     var alwaysShowTabBar = false
+    var showFullTabPaths = false
     var cursorShape = "bar"
     var cursorBlinks = true
     var confirmClose = true
@@ -290,6 +291,7 @@ struct Config {
             "completion_style": completionStyle,
             "vertical_tabs": verticalTabs,
             "always_show_tab_bar": alwaysShowTabBar,
+            "show_full_tab_paths": showFullTabPaths,
             "tab_sidebar_width": Double(tabSidebarWidth),
             "cursor_shape": cursorShape,
             "cursor_blinks": cursorBlinks,
@@ -571,6 +573,7 @@ struct Config {
         choice("completion_style", among: completionStyles, into: \.completionStyle)
         if let verticalTabs = root["vertical_tabs"] as? Bool { config.verticalTabs = verticalTabs }
         if let alwaysShow = root["always_show_tab_bar"] as? Bool { config.alwaysShowTabBar = alwaysShow }
+        if let fullPaths = root["show_full_tab_paths"] as? Bool { config.showFullTabPaths = fullPaths }
         if let width = root["tab_sidebar_width"] as? Double, width.isFinite {
             config.tabSidebarWidth = min(max(CGFloat(width), 160), 420)
         }
@@ -635,6 +638,7 @@ struct Config {
           "completion_style": "\(defaults.completionStyle)",
           "vertical_tabs": false,
           "always_show_tab_bar": false,
+          "show_full_tab_paths": false,
           "tab_sidebar_width": \(Int(defaults.tabSidebarWidth)),
           "cursor_shape": "\(defaults.cursorShape)",
           "cursor_blinks": true,

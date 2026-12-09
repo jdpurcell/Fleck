@@ -12,7 +12,7 @@ final class TerminalTabController: NSObject, NSSplitViewDelegate, PaneOwner {
     var isSelected: Bool { host?.selectedTab === self }
     var isBeingViewed: Bool { isSelected && window?.isKeyWindow == true }
     var tabAccessory: NSView?
-    var title: String { (isBroadcasting ? "⦿ " : "") + (customTitle ?? activePane?.title ?? "Fleck") }
+    var title: String { (isBroadcasting ? "⦿ " : "") + (customTitle ?? activePane?.tabDirectoryPath ?? activePane?.title ?? "Fleck") }
     var config: Config
     private var baseConfig: Config
     var profileName: String?

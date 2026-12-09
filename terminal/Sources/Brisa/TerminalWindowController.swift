@@ -818,6 +818,15 @@ private final class TerminalTabRow: NSView, NSDraggingSource {
         let badgeWidth = shortcutBadge.isHidden ? 0 : ceil(shortcutBadge.intrinsicContentSize.width) + 8
         let titleEnd = shortcutBadge.isHidden ? bounds.width - 28 : bounds.width - 31 - badgeWidth - 6
         selectButton.frame = NSRect(x: inset, y: 0, width: max(0, titleEnd - inset), height: bounds.height)
+        if let tab {
+            selectButton.title = tab.title
+            if tab.customTitle == nil, let path = tab.activePane?.tabDirectoryPath, let font = selectButton.font {
+                let prefix = tab.isBroadcasting ? "⦿ " : ""
+                let prefixWidth = (prefix as NSString).size(withAttributes: [.font: font]).width
+                let titleWidth = selectButton.cell!.titleRect(forBounds: selectButton.bounds).width
+                selectButton.title = prefix + TabPathTitle.truncated(path, width: max(0, titleWidth - prefixWidth), font: font)
+            }
+        }
         shortcutBadge.frame = NSRect(x: bounds.width - 31 - badgeWidth, y: 8, width: badgeWidth, height: 18)
         closeButton.frame = NSRect(x: bounds.width - 27, y: 7, width: 20, height: 20)
     }

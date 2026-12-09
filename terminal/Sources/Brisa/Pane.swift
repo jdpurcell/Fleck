@@ -95,6 +95,16 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
         guard let directory = currentDirectory, directory != home else { return "~" }
         return directory == "/" ? "/" : (directory as NSString).lastPathComponent
     }
+    var tabDirectoryPath: String? {
+        guard config.showFullTabPaths,
+              !(programTitle?.isEmpty == false && (terminal.commandIsRunning || !hasShellIntegration)),
+              let directory = currentDirectory else { return nil }
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        if directory == home { return "~" }
+        if directory.hasPrefix(home + "/") { return "~" + directory.dropFirst(home.count) }
+        return directory
+    }
+
     private var config: Config
     private var processIsRunning = false
 

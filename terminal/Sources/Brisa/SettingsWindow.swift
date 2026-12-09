@@ -261,6 +261,7 @@ struct SettingsView: View {
             Section(localized("Ventana", "Window")) {
                 Toggle(localized("Pestañas verticales", "Vertical tabs"), isOn: model.binding(\.verticalTabs))
                 Toggle(localized("Mostrar siempre la barra de pestañas", "Always show tab bar"), isOn: model.binding(\.alwaysShowTabBar))
+                Toggle(localized("Mostrar rutas completas en las pestañas", "Show full directory paths in tabs"), isOn: model.binding(\.showFullTabPaths))
                 HStack {
                     Text(localized("Opacidad del fondo", "Background opacity"))
                     Slider(value: model.binding(\.backgroundOpacity), in: 0.2...1)
