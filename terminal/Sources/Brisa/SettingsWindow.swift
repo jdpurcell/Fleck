@@ -464,18 +464,36 @@ extension SettingsView {
             Form {
                 Section {
                     ForEach(model.config.snippets) { snippet in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                TextField(localized("Nombre", "Name"), text: model.snippetBinding(snippet.id, \.name))
-                                Button(role: .destructive) {
-                                    model.update { $0.snippets.removeAll { $0.id == snippet.id } }
-                                } label: {
-                                    Image(systemName: "trash")
+                        VStack(alignment: .leading, spacing: 10) {
+                            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+                                GridRow {
+                                    Text(localized("Nombre", "Name"))
+                                    TextField(localized("Nombre", "Name"), text: model.snippetBinding(snippet.id, \.name),
+                                              prompt: Text(localized("Nombre del snippet", "Snippet name")))
+                                        .labelsHidden()
+                                        .textFieldStyle(.roundedBorder)
+                                        .multilineTextAlignment(.leading)
+                                        .frame(maxWidth: .infinity)
+                                    Button(role: .destructive) {
+                                        model.update { $0.snippets.removeAll { $0.id == snippet.id } }
+                                    } label: {
+                                        Image(systemName: "trash")
+                                    }
+                                    .buttonStyle(.borderless)
+                                    .help(localized("Eliminar snippet", "Delete Snippet"))
+                                    .accessibilityLabel(localized("Eliminar snippet", "Delete Snippet"))
                                 }
-                                .buttonStyle(.borderless)
+                                GridRow {
+                                    Text(localized("Comando", "Command"))
+                                    TextField(localized("Comando", "Command"), text: model.snippetBinding(snippet.id, \.command),
+                                              prompt: Text(localized("p. ej., git status", "e.g. git status")))
+                                        .labelsHidden()
+                                        .textFieldStyle(.roundedBorder)
+                                        .multilineTextAlignment(.leading)
+                                        .font(.system(.body, design: .monospaced))
+                                        .frame(maxWidth: .infinity)
+                                }
                             }
-                            TextField(localized("Comando", "Command"), text: model.snippetBinding(snippet.id, \.command))
-                                .font(.system(.body, design: .monospaced))
                             Toggle(localized("Ejecutar al insertar", "Run when inserted"), isOn: model.snippetRunsBinding(snippet.id))
                         }
                         .padding(.vertical, 4)
