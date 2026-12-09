@@ -6,6 +6,18 @@ _warp_selection_bounds() {
   selection_end=$(( MARK < CURSOR ? CURSOR : MARK ))
 }
 
+# Keep an editing selection through redraw-only widgets, but reject a stale
+# region if another widget changes the input, caret, mark, or history entry.
+typeset -g _warp_selection_state=
+
+_warp_remember_selection() {
+  _warp_selection_state=$HISTNO:$MARK:$CURSOR:$PREBUFFER$BUFFER
+}
+
+_warp_selection_is_current() {
+  (( REGION_ACTIVE )) && [[ $_warp_selection_state == $HISTNO:$MARK:$CURSOR:$PREBUFFER$BUFFER ]]
+}
+
 _warp_start_selection() {
   (( REGION_ACTIVE )) && return
   MARK=$CURSOR
@@ -18,6 +30,7 @@ _warp_delete_selection() {
   BUFFER=${BUFFER[1,selection_start]}${BUFFER[selection_end+1,-1]}
   CURSOR=$selection_start
   REGION_ACTIVE=0
+  _warp_selection_state=
 }
 
 _warp_copy_selection() {
@@ -27,12 +40,12 @@ _warp_copy_selection() {
   print -rn -- "${BUFFER[selection_start+1,selection_end]}" | pbcopy
 }
 
-warp-select-left-char() { _warp_start_selection; zle .backward-char }
-warp-select-right-char() { _warp_start_selection; zle .forward-char }
-warp-select-left-word() { _warp_start_selection; zle .backward-word }
-warp-select-right-word() { _warp_start_selection; zle .emacs-forward-word }
-warp-select-to-line-start() { _warp_start_selection; zle .beginning-of-line }
-warp-select-to-line-end() { _warp_start_selection; zle .end-of-line }
+warp-select-left-char() { _warp_start_selection; zle .backward-char; _warp_remember_selection }
+warp-select-right-char() { _warp_start_selection; zle .forward-char; _warp_remember_selection }
+warp-select-left-word() { _warp_start_selection; zle .backward-word; _warp_remember_selection }
+warp-select-right-word() { _warp_start_selection; zle .emacs-forward-word; _warp_remember_selection }
+warp-select-to-line-start() { _warp_start_selection; zle .beginning-of-line; _warp_remember_selection }
+warp-select-to-line-end() { _warp_start_selection; zle .end-of-line; _warp_remember_selection }
 
 warp-select-mouse() {
   emulate -L zsh
@@ -57,6 +70,7 @@ warp-select-mouse() {
   MARK=$first
   CURSOR=$last
   REGION_ACTIVE=1
+  _warp_remember_selection
   builtin printf '\e]7770;selection\a'
 }
 
@@ -80,6 +94,7 @@ warp-select-mouse-extend() {
   MARK=$anchor
   (( CURSOR = REPLY < $#BUFFER ? REPLY : $#BUFFER ))
   (( REGION_ACTIVE = CURSOR != MARK ))
+  _warp_remember_selection
   builtin printf '\e]7770;selection\a'
 }
 
@@ -110,6 +125,7 @@ warp-select-mouse-all() {
   MARK=0
   CURSOR=$length
   (( REGION_ACTIVE = length > 0 ))
+  _warp_remember_selection
   builtin printf '\e]7770;selection\a'
 }
 
@@ -197,13 +213,13 @@ done
 
 for replacing_widget in self-insert bracketed-paste; do
   zle -A $replacing_widget _warp_original_$replacing_widget
-  functions[_warp_replace_$replacing_widget]="if (( REGION_ACTIVE )); then if [[ \$LASTWIDGET == warp-(select-*|copy) ]]; then _warp_delete_selection; else REGION_ACTIVE=0; fi; fi; zle _warp_original_$replacing_widget -- \"\$@\""
+  functions[_warp_replace_$replacing_widget]="if _warp_selection_is_current; then _warp_delete_selection; else REGION_ACTIVE=0; fi; zle _warp_original_$replacing_widget -- \"\$@\""
   zle -N $replacing_widget _warp_replace_$replacing_widget
 done
 
 for deleting_widget in backward-delete-char delete-char; do
   zle -A $deleting_widget _warp_original_$deleting_widget
-  functions[_warp_delete_$deleting_widget]="if (( REGION_ACTIVE )) && [[ \$LASTWIDGET == warp-(select-*|copy) ]]; then _warp_delete_selection; else REGION_ACTIVE=0; zle _warp_original_$deleting_widget -- \"\$@\"; fi"
+  functions[_warp_delete_$deleting_widget]="if _warp_selection_is_current; then _warp_delete_selection; else REGION_ACTIVE=0; zle _warp_original_$deleting_widget -- \"\$@\"; fi"
   zle -N $deleting_widget _warp_delete_$deleting_widget
 done
 

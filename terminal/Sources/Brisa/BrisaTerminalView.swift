@@ -680,6 +680,15 @@ final class BrisaTerminalView: LocalProcessTerminalView {
                 mouseDownTokenRange = range
                 lastDoubleClickSelectedShellInput = true
                 showTokenSelection(anchor: range.start, caret: range.end)
+            } else if let range = shellInputDisplayRange() {
+                let point = Position(col: cell.col, row: cell.row)
+                // Start outside the input at its nearest boundary, then extend
+                // by whole words as the double-click drag enters the text.
+                if point.row == range.start.row, point.col < range.start.col {
+                    mouseDownTokenRange = (range.start, range.start)
+                } else if point.row == range.end.row, point.col >= range.end.col {
+                    mouseDownTokenRange = (range.end, range.end)
+                }
             }
         }
     }
@@ -711,7 +720,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         }
         if press.clickCount == 2,
            event.modifierFlags.intersection([.command, .option, .shift, .control]).isEmpty,
-           let cell = cell(at: event.locationInWindow, clampHorizontal: true) {
+           let cell = cell(at: event.locationInWindow, clampHorizontal: true, clampBelowBuffer: true) {
             if let range = tokenDragRange(at: cell) {
                 selectShellRange(anchor: range.anchor, caret: range.caret)
             } else if hypot(event.locationInWindow.x - pressed.x, event.locationInWindow.y - pressed.y) < 3 {
@@ -739,7 +748,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         if hypot(released.x - pressed.x, released.y - pressed.y) >= 3 {
             guard press.modifierFlags.intersection([.command, .option, .shift, .control]).isEmpty,
                   modifiers.isEmpty, selectionActive,
-                  let anchor = cell(at: pressed), let caret = cell(at: released, clampHorizontal: true),
+                  let anchor = cell(at: pressed), let caret = cell(at: released, clampHorizontal: true, clampBelowBuffer: true),
                   let viewport = viewportSnapshot(), let startTopRow = mouseDownViewportTopRow,
                   let startTrimmedLines = mouseDownTrimmedLines else { return }
             let anchorRow = anchor.row + startTopRow + startTrimmedLines - viewport.topRow - viewport.trimmedLines
@@ -761,13 +770,19 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         }
     }
 
-    private func cell(at locationInWindow: NSPoint, clampHorizontal: Bool = false) -> (col: Int, row: Int)? {
+    private func cell(at locationInWindow: NSPoint, clampHorizontal: Bool = false, clampBelowBuffer: Bool = false) -> (col: Int, row: Int)? {
         guard let size = cellSize, let viewport = viewportSnapshot() else { return nil }
         let point = convert(locationInWindow, from: nil)
         let distanceFromTop = isFlipped ? point.y : bounds.height - point.y
         let column = Int(floor(point.x / size.width))
         let col = clampHorizontal ? min(max(column, 0), viewport.cols - 1) : column
-        let row = Int(floor(distanceFromTop / size.height))
+        var row = Int(floor(distanceFromTop / size.height))
+        if clampBelowBuffer, row >= viewport.rows,
+           readTerminal({ $0.bufferLine(atRow: $0.buffer.yDisp + $0.rows) == nil }) == true {
+            // Match SwiftTerm below the buffer's bottom, but don't clamp when
+            // scrolled up: rows below the viewport can still contain output.
+            row = viewport.rows - 1
+        }
         guard col >= 0, row >= 0, col < viewport.cols, row < viewport.rows else { return nil }
         return (col, row)
     }

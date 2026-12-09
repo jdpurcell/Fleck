@@ -125,6 +125,9 @@ final class MouseSelectionTests: XCTestCase {
         for (start, end, selected, expected) in [
             (14, 20, "beta gamma", "echo alpha X"),
             (14, 9, "alpha beta", "echo X gamma"),
+            (0, 14, "echo alpha beta", "X gamma"),
+            (1, 14, "echo alpha beta", "X gamma"),
+            (28, 14, "beta gamma", "echo alpha X"),
         ] {
             let row = try prepareInput("echo alpha beta gamma")
             try doubleDrag(from: (start, row), through: [(end, row)], selected: selected)
@@ -517,6 +520,42 @@ final class MouseSelectionTests: XCTestCase {
         XCTAssertTrue(waitUntil { FileManager.default.fileExists(atPath: refresh.path) })
         terminal.send(txt: "X\u{1d}")
         XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "echo X" })
+
+        // Below the last buffer row, SwiftTerm keeps the selection on that row.
+        terminal.send(txt: "\u{3}for i in {1..50}; do print scroll-fill-$i; done\n")
+        XCTAssertTrue(waitUntil {
+            terminal.terminalStateSnapshot().visibleRows.contains { $0.text.contains("scroll-fill-50") }
+        })
+        for (clicks, extraRows, expected) in [
+            (1, 0, "git push --fX"), (1, 2, "git push --fX"),
+            (2, 0, "git push X"), (2, 2, "git push X"),
+        ] {
+            let text = "git push --force-with-lease"
+            let row = try prepareInput(text)
+            let screen = terminal.terminalStateSnapshot()
+            XCTAssertGreaterThan(screen.viewportRow, 0)
+            XCTAssertEqual(row, terminal.terminalDimensions.rows - 1)
+            let below = terminal.terminalDimensions.rows + extraRows
+            terminal.mouseDown(with: try event(.leftMouseDown, column: text.count + 5, row: row, clicks: clicks))
+            terminal.mouseDragged(with: try event(.leftMouseDragged, column: 14, row: row, clicks: 0))
+            terminal.mouseDragged(with: try event(.leftMouseDragged, column: 14, row: below, clicks: 0))
+            terminal.mouseUp(with: try event(.leftMouseUp, column: 14, row: below, clicks: 0))
+            XCTAssertTrue(waitUntil { !terminal.selectionActive })
+            terminal.send(txt: "X\u{1d}")
+            XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == expected })
+        }
+
+        // Existing blank rows below the input remain a normal terminal selection.
+        terminal.send(txt: "\u{3}clear\n")
+        XCTAssertTrue(waitUntil { terminal.terminalStateSnapshot().cursor.row == 0 })
+        let blankRow = try prepareInput("git push --force-with-lease")
+        XCTAssertLessThan(blankRow + 1, terminal.terminalDimensions.rows)
+        terminal.mouseDown(with: try event(.leftMouseDown, column: 30, row: blankRow, clicks: 1))
+        terminal.mouseDragged(with: try event(.leftMouseDragged, column: 14, row: blankRow + 1, clicks: 0))
+        terminal.mouseUp(with: try event(.leftMouseUp, column: 14, row: blankRow + 1, clicks: 0))
+        XCTAssertTrue(terminal.selectionActive)
+        terminal.send(txt: "X\u{1d}")
+        XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "git push --force-with-leaseX" })
 
     }
 
