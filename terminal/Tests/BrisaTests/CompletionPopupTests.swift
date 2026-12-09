@@ -16,6 +16,7 @@ final class CompletionPopupTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory.appendingPathComponent("docs/chapter/deeper"), withIntermediateDirectories: true)
         try Data().write(to: directory.appendingPathComponent("docs/chapter/readme.txt"))
         try Data().write(to: directory.appendingPathComponent("do-file"))
+        try Data().write(to: directory.appendingPathComponent("note -- keep.txt"))
         let result = directory.appendingPathComponent("capture")
         let scripts = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("../../Resources/zsh").standardizedFileURL
@@ -39,6 +40,8 @@ final class CompletionPopupTests: XCTestCase {
         source "$BRISA_TEST_ZSH/markers.zsh"
         source "$BRISA_TEST_ZSH/completion.zsh"
         source "$BRISA_TEST_ZSH/completion-popup.zsh"
+        _brisa_test_descriptions() { local -a values=(alpha beta alpine) descriptions=('alpha -- First 50%; value' 'beta -- Second' 'alpine -- Mountain'); compadd -ld descriptions -- "${values[@]}"; }
+        compdef _brisa_test_descriptions fleck-test
         PS1='> '; PS2='CONT> '; _brisa_marker_precmd; _zsh_autosuggest_start
         capture() { print -rn -- "$BUFFER" > "$BRISA_TEST_RESULT"; }; zle -N capture; bindkey '^]' capture
         cd "$BRISA_TEST_DIRECTORY"; print -rn ready > "$BRISA_TEST_RESULT"
@@ -100,6 +103,7 @@ final class CompletionPopupTests: XCTestCase {
         terminal.requestCompletions(fromTab: true)
         XCTAssertTrue(waitUntil { terminal.completionPopupIsVisible })
         XCTAssertEqual(Set(terminal.completionCandidates.map(\.label)), Set(["dist/", "docs/", "dir with space/"]))
+        XCTAssertTrue(terminal.completionCandidates.allSatisfy { $0.kind == .directory && $0.detail.isEmpty })
         XCTAssertEqual(terminal.terminalStateSnapshot().visibleRows.map(\.text), beforeTab.visibleRows.map(\.text))
         try key(53)
         terminal.requestCompletions(fromTab: true)
@@ -366,5 +370,40 @@ final class CompletionPopupTests: XCTestCase {
         tabPopup()
         XCTAssertTrue(terminal.completionPopupIsVisible)
         try key(53)
+
+        // Descriptions must stay aligned after filtering and never enter BUFFER.
+        try prepare("fleck-test al")
+        request()
+        let described = terminal.completionCandidates
+        XCTAssertEqual(described.map(\.label), ["alpha", "alpine"])
+        XCTAssertEqual(described.map(\.detail), ["First 50%; value", "Mountain"])
+        XCTAssertTrue(described.allSatisfy { $0.kind == .other })
+        try accept("alpine")
+        XCTAssertTrue(waitUntil { buffer()?.trimmingCharacters(in: .whitespaces) == "fleck-test alpine" }, buffer() ?? "No capture")
+
+        // A file name containing the description separator is still a file name.
+        try prepare("cat note")
+        request()
+        XCTAssertEqual(terminal.completionCandidates.map(\.label), ["note -- keep.txt"])
+        XCTAssertEqual(terminal.completionCandidates.first?.kind, .file)
+        XCTAssertEqual(terminal.completionCandidates.first?.detail, "")
+        try accept("note -- keep.txt")
+        XCTAssertTrue(waitUntil { buffer()?.contains("keep.txt") == true })
+
+        try prepare("git sta")
+        request()
+        let status = try XCTUnwrap(terminal.completionCandidates.first { $0.label == "status" })
+        XCTAssertEqual(status.kind, .other)
+        XCTAssertFalse(status.detail.isEmpty)
+        try accept("status")
+        XCTAssertTrue(waitUntil { buffer()?.trimmingCharacters(in: .whitespaces) == "git status" }, buffer() ?? "No capture")
+
+        try prepare("git --")
+        request()
+        let version = try XCTUnwrap(terminal.completionCandidates.first { $0.label == "--version" })
+        XCTAssertEqual(version.kind, .option)
+        XCTAssertFalse(version.detail.isEmpty)
+        try accept("--version")
+        XCTAssertTrue(waitUntil { buffer()?.trimmingCharacters(in: .whitespaces) == "git --version" })
     }
 }

@@ -432,7 +432,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
     }
 
     private func receiveCompletions(_ message: String) {
-        let fields = message.split(separator: ";", maxSplits: 4, omittingEmptySubsequences: false)
+        let fields = message.split(separator: ";", maxSplits: 5, omittingEmptySubsequences: false)
         guard fields.count >= 2, Int(fields[1]) == completionRequest,
               isWaitingForCompletions, isAtPrompt, window?.firstResponder === self else { return }
         switch fields[0] {
@@ -444,11 +444,14 @@ final class BrisaTerminalView: LocalProcessTerminalView {
             pendingCompletions.removeAll()
             completionResponseStarted = true
         case "completion-item":
-            guard completionResponseStarted, fields.count == 5, pendingCompletions.count < 200,
+            guard completionResponseStarted, fields.count == 6, pendingCompletions.count < 200,
                   let index = Int(fields[2]), index > 0,
+                  let kind = CompletionCandidate.Kind(rawValue: String(fields[3])),
+                  let detail = String(fields[5]).removingPercentEncoding,
                   let label = String(fields[4]).removingPercentEncoding,
                   let display = Self.sanitizedFullCommand(label) else { return }
-            pendingCompletions.append(CompletionCandidate(index: index, label: display, isDirectory: fields[3] == "1"))
+            pendingCompletions.append(CompletionCandidate(index: index, label: display, kind: kind,
+                                                          detail: Self.sanitizedFullCommand(detail)?.trimmingCharacters(in: .whitespaces) ?? ""))
         case "completion-end":
             guard completionResponseStarted, let viewport = viewportSnapshot(), let size = cellSize else { return }
             isWaitingForCompletions = false

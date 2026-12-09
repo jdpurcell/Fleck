@@ -2,6 +2,7 @@
 # candidate through the same completion engine rather than editing shell text.
 _brisa_popup_encode() {
   REPLY=${1//\%/%25}
+  REPLY=${REPLY//;/%3B}
   REPLY=${REPLY//$'\e'/%1B}
   REPLY=${REPLY//$'\a'/%07}
   REPLY=${REPLY//$'\n'/%0A}
@@ -12,19 +13,29 @@ _brisa_popup_encode() {
 }
 
 _brisa_popup_compadd() {
-  local -a hits apre hpre asuf hsuf raw files dirs base matchers array_output
+  local -a hits _brisa_popup_display_values display apre hpre asuf hsuf raw files dirs base matchers array_output ignored
   zparseopts -E P:=apre p:=hpre S:=asuf s:=hsuf Q=raw f=files /=dirs W:=base M+:=matchers \
-    A:=array_output O:=array_output D:=array_output 2>/dev/null
+    A:=array_output O:=array_output D:=array_output d:=display l=ignored 2>/dev/null
   # Array-only calls are completion helpers, not candidates offered to the user.
   if (( $#array_output )); then
     builtin compadd "$@"
     return $?
   fi
-  builtin compadd -A hits "$@"
+  if (( $#display )); then
+    if [[ $display[2] == \(*\) ]]; then
+      local literal=${display[2][2,-2]}
+      _brisa_popup_display_values=("${(@Q)${(z)literal}}")
+    else
+      _brisa_popup_display_values=("${(@P)display[2]}")
+    fi
+  fi
+  builtin compadd -A hits -D _brisa_popup_display_values "$@"
   local result=$?
   (( $#hits )) || return $result
-  local hit key label directory is_directory REPLY
+  local hit key label directory is_directory kind detail REPLY
+  local -i hit_index=0
   for hit in "$hits[@]"; do
+    (( hit_index++ ))
     key=$IPREFIX${apre[2]}${hpre[2]}$hit${hsuf[2]}$ISUFFIX
     if [[ $_brisa_popup_mode == apply ]]; then
       if [[ $key == $_brisa_popup_choice ]]; then
@@ -49,9 +60,23 @@ _brisa_popup_compadd() {
         [[ $label == */ ]] || label+=/
       fi
     fi
+    if (( is_directory )); then
+      kind=d
+    elif (( $#files || $#dirs )); then
+      kind=f
+    elif [[ $hit == -* ]]; then
+      kind=o
+    else
+      kind=c
+    fi
+    detail=
+    if [[ $kind == (c|o) && $_brisa_popup_display_values[hit_index] == *' -- '* ]]; then
+      detail=${_brisa_popup_display_values[hit_index]#* -- }
+    fi
     _brisa_popup_keys+=("$key")
     _brisa_popup_labels+=("$label")
-    _brisa_popup_directories+=("$is_directory")
+    _brisa_popup_kinds+=("$kind")
+    _brisa_popup_details+=("$detail")
   done
   if [[ $_brisa_popup_mode == tab || $_brisa_popup_mode == refine ]]; then
     # Add matches normally so zsh retains its matching passes and common prefix.
@@ -112,7 +137,7 @@ _brisa_popup_request() {
     3) _brisa_popup_is_refresh=1; _brisa_popup_mode=refine ;;
   esac
   typeset -g _brisa_popup_buffer=$BUFFER _brisa_popup_cursor=$CURSOR
-  typeset -ga _brisa_popup_keys=() _brisa_popup_labels=() _brisa_popup_directories=()
+  typeset -ga _brisa_popup_keys=() _brisa_popup_labels=() _brisa_popup_kinds=() _brisa_popup_details=()
   local saved_postdisplay=$POSTDISPLAY saved_mark=$MARK saved_region=$REGION_ACTIVE
   local saved_suggestion=$BUFFER$POSTDISPLAY
   {
@@ -143,10 +168,12 @@ _brisa_popup_request() {
     return 0
   fi
   builtin printf '\e]7770;completion-begin;%s\a' "$_brisa_popup_id"
-  local index
+  local index label
   for (( index = 1; index <= $#_brisa_popup_keys; index++ )); do
     _brisa_popup_encode "$_brisa_popup_labels[index]"
-    builtin printf '\e]7770;completion-item;%s;%s;%s;%s\a' "$_brisa_popup_id" "$index" "$_brisa_popup_directories[index]" "$REPLY"
+    label=$REPLY
+    _brisa_popup_encode "$_brisa_popup_details[index]"
+    builtin printf '\e]7770;completion-item;%s;%s;%s;%s;%s\a' "$_brisa_popup_id" "$index" "$_brisa_popup_kinds[index]" "$label" "$REPLY"
   done
   builtin printf '\e]7770;completion-end;%s\a' "$_brisa_popup_id"
   return 0

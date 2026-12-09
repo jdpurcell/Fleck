@@ -1,9 +1,24 @@
 import AppKit
 
 struct CompletionCandidate: Equatable {
+    enum Kind: String {
+        case directory = "d", file = "f", option = "o", other = "c"
+
+        var symbol: String {
+            switch self {
+            case .directory: "folder"
+            case .file: "doc"
+            case .option: "flag"
+            case .other: "chevron.forward"
+            }
+        }
+    }
+
     let index: Int
     let label: String
-    let isDirectory: Bool
+    let kind: Kind
+    let detail: String
+    var isDirectory: Bool { kind == .directory }
 }
 
 private final class CompletionPanel: NSPanel {
@@ -12,7 +27,7 @@ private final class CompletionPanel: NSPanel {
 
 private final class CompletionRow: NSTableRowView {
     override func drawSelection(in dirtyRect: NSRect) {
-        let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 2), xRadius: 6, yRadius: 6)
+        let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 5, yRadius: 5)
         NSColor.controlAccentColor.withAlphaComponent(0.22).setFill()
         shape.fill()
     }
@@ -26,6 +41,8 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
     private let table = NSTableView()
     private let scroll = NSScrollView()
     private let surface = NSVisualEffectView()
+    private let labelFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+    private let detailFont = NSFont.systemFont(ofSize: 11)
     private(set) var items: [CompletionCandidate] = []
     var onAccept: ((CompletionCandidate) -> Void)?
     var isVisible: Bool { panel.isVisible }
@@ -43,12 +60,12 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
         surface.blendingMode = .behindWindow
         surface.state = .active
         surface.wantsLayer = true
-        surface.layer?.cornerRadius = 12
+        surface.layer?.cornerRadius = 10
         surface.layer?.masksToBounds = true
         surface.layer?.borderWidth = 1
         table.addTableColumn(NSTableColumn(identifier: NSUserInterfaceItemIdentifier("completion")))
         table.headerView = nil
-        table.rowHeight = 28
+        table.rowHeight = 24
         table.backgroundColor = .clear
         table.focusRingType = .none
         table.autoresizingMask = [.width]
@@ -67,10 +84,10 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
         scroll.translatesAutoresizingMaskIntoConstraints = false
         surface.addSubview(scroll)
         NSLayoutConstraint.activate([
-            scroll.leadingAnchor.constraint(equalTo: surface.leadingAnchor, constant: 6),
-            scroll.trailingAnchor.constraint(equalTo: surface.trailingAnchor, constant: -6),
-            scroll.topAnchor.constraint(equalTo: surface.topAnchor, constant: 6),
-            scroll.bottomAnchor.constraint(equalTo: surface.bottomAnchor, constant: -6),
+            scroll.leadingAnchor.constraint(equalTo: surface.leadingAnchor, constant: 4),
+            scroll.trailingAnchor.constraint(equalTo: surface.trailingAnchor, constant: -4),
+            scroll.topAnchor.constraint(equalTo: surface.topAnchor, constant: 4),
+            scroll.bottomAnchor.constraint(equalTo: surface.bottomAnchor, constant: -4),
         ])
         panel.contentView = surface
     }
@@ -95,14 +112,19 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
             table.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
         }
         let anchor = window.convertToScreen(view.convert(rect, to: nil))
-        let height = CGFloat(min(max(items.count, 1), 8)) * table.rowHeight + 12
+        let height = CGFloat(min(max(items.count, 1), 8)) * table.rowHeight + 8
         let screen = window.screen?.visibleFrame ?? window.frame
-        let width = min(CGFloat(380), screen.width)
+        let widest = items.map { item in
+            let label = (item.label as NSString).size(withAttributes: [.font: labelFont]).width
+            let detail = item.detail.isEmpty ? 0 : (item.detail as NSString).size(withAttributes: [.font: detailFont]).width + 12
+            return label + detail
+        }.max() ?? 140
+        let width = min(max(widest + 44, 200), 640, screen.width)
         var y = anchor.minY - height
         if y < screen.minY { y = min(anchor.maxY, screen.maxY - height) }
         let x = min(max(anchor.minX, screen.minX), screen.maxX - width)
         panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: false)
-        table.tableColumns[0].width = width - 12
+        table.tableColumns[0].width = width - 8
         if panel.parent !== window { window.addChildWindow(panel, ordered: .above) }
         panel.orderFront(nil)
         guard observers.isEmpty else { return }
@@ -153,27 +175,45 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
         let cell = NSTableCellView()
         let label = NSTextField(labelWithString: items.isEmpty
             ? localized("Sin coincidencias", "No completions") : items[row].label)
-        label.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
+        label.font = labelFont
         label.lineBreakMode = .byTruncatingMiddle
         label.textColor = items.isEmpty ? .secondaryLabelColor : .labelColor
         label.translatesAutoresizingMaskIntoConstraints = false
         cell.addSubview(label)
         cell.textField = label
-        let symbol = !items.isEmpty && items[row].isDirectory ? "folder" : "text.alignleft"
+        let symbol = items.isEmpty ? "text.alignleft" : items[row].kind.symbol
         let icon = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: nil)!)
         icon.contentTintColor = .secondaryLabelColor
         icon.translatesAutoresizingMaskIntoConstraints = false
         cell.addSubview(icon)
         cell.imageView = icon
         NSLayoutConstraint.activate([
-            icon.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 8),
+            icon.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 6),
             icon.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
             icon.widthAnchor.constraint(equalToConstant: 14),
             icon.heightAnchor.constraint(equalToConstant: 14),
-            label.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 8),
-            label.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -8),
+            label.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 6),
             label.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
         ])
+        if !items.isEmpty, !items[row].detail.isEmpty {
+            let detail = NSTextField(labelWithString: items[row].detail)
+            detail.font = detailFont
+            detail.textColor = .secondaryLabelColor
+            detail.lineBreakMode = .byTruncatingTail
+            detail.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+            detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            detail.translatesAutoresizingMaskIntoConstraints = false
+            cell.addSubview(detail)
+            cell.toolTip = "\(items[row].label) — \(items[row].detail)"
+            NSLayoutConstraint.activate([
+                label.widthAnchor.constraint(greaterThanOrEqualToConstant: 48),
+                label.trailingAnchor.constraint(equalTo: detail.leadingAnchor, constant: -12),
+                detail.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -6),
+                detail.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+            ])
+        } else {
+            label.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -6).isActive = true
+        }
         return cell
     }
 }
