@@ -5,6 +5,7 @@ project_root=${0:A:h:h}
 app=$project_root/dist/Fleck.app
 version=0.6.1
 build_number=${BRISA_BUILD_NUMBER:-$(date +%Y%m%d%H%M)}
+minimum_macos=13.0
 
 cd $project_root
 if [[ ${BRISA_UNIVERSAL:-1} == 1 ]]; then
@@ -17,9 +18,22 @@ fi
 sdk_path=$(xcrun --sdk macosx --show-sdk-path)
 sdk_version=$(xcrun --sdk macosx --show-sdk-version)
 build_options=(--sdk "$sdk_path"
-  -Xlinker -platform_version -Xlinker macos -Xlinker 13.0 -Xlinker "$sdk_version")
+  -Xlinker -platform_version -Xlinker macos -Xlinker "$minimum_macos" -Xlinker "$sdk_version")
 swift build -c release $architectures $build_options
 products=$(swift build -c release $architectures $build_options --show-bin-path)
+
+# Check every slice before packaging; an incorrect SDK restores legacy AppKit
+# styling, while an incorrect minimum can prevent the app launching on older Macs.
+binary_architectures=($(xcrun lipo -archs "$products/Brisa"))
+for architecture in $binary_architectures; do
+  build_version=$(xcrun vtool -arch "$architecture" -show-build "$products/Brisa")
+  recorded_sdk=$(awk '$1 == "sdk" { print $2 }' <<< "$build_version")
+  recorded_minimum=$(awk '$1 == "minos" { print $2 }' <<< "$build_version")
+  if [[ $recorded_sdk != $sdk_version || $recorded_minimum != $minimum_macos ]]; then
+    print -u2 "Binary ($architecture) records SDK $recorded_sdk and minimum macOS $recorded_minimum; expected $sdk_version and $minimum_macos"
+    exit 1
+  fi
+done
 
 rm -rf $app
 mkdir -p $app/Contents/MacOS $app/Contents/Resources
@@ -49,7 +63,7 @@ cat > $app/Contents/Info.plist <<PLIST
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>${build_number}</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 Kevin Arias and J.D. Purcell</string>
-  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSMinimumSystemVersion</key><string>$minimum_macos</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>

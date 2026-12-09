@@ -2,6 +2,34 @@ import XCTest
 @testable import Brisa
 
 final class BrisaTests: XCTestCase {
+    @MainActor
+    func testDirectoryReportsAcceptBothLocalHostNamesAndRejectInvalidPaths() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let folder = directory.appendingPathComponent("folder with spaces 日本")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let encodedPath = String(folder.absoluteString.dropFirst("file://".count))
+        XCTAssertEqual(Pane.filePath(fromDirectoryReport: "file://" + encodedPath), folder.path)
+        var buffer = [CChar](repeating: 0, count: 256)
+        XCTAssertEqual(gethostname(&buffer, buffer.count), 0)
+        let names = ["localhost", String(cString: buffer), ProcessInfo.processInfo.hostName]
+        for name in names {
+            for host in [name, String(name.prefix { $0 != "." })] {
+                XCTAssertTrue(Pane.localHostNames().contains(host.lowercased()))
+                XCTAssertEqual(Pane.filePath(fromDirectoryReport: "file://" + host.uppercased() + encodedPath), folder.path)
+            }
+        }
+        XCTAssertNil(Pane.filePath(fromDirectoryReport: "file://remote-server.example" + encodedPath))
+        XCTAssertNil(Pane.filePath(fromDirectoryReport: folder.path))
+        XCTAssertNil(Pane.filePath(fromDirectoryReport: folder.appendingPathComponent("missing").absoluteString))
+        let file = directory.appendingPathComponent("file")
+        try Data().write(to: file)
+        XCTAssertNil(Pane.filePath(fromDirectoryReport: file.absoluteString))
+        let controlName = directory.appendingPathComponent("folder\nname")
+        try FileManager.default.createDirectory(at: controlName, withIntermediateDirectories: true)
+        XCTAssertNil(Pane.filePath(fromDirectoryReport: controlName.absoluteString))
+    }
+
     func testKeyActionParsing() {
         XCTAssertEqual(KeyAction(parsing: "focus_pane_left")?.name, "focus_pane_left")
         XCTAssertNil(KeyAction(parsing: "unknown_action"))
