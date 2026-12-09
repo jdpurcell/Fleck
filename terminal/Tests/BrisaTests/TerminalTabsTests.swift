@@ -4,6 +4,134 @@ import XCTest
 
 final class TerminalTabsTests: XCTestCase {
     @MainActor
+    func testTabIndicatorsStayAttachedWhenEarlierTabsCloseOrMove() throws {
+        for vertical in [false, true] {
+            var config = Config()
+            config.shell = "/bin/cat"
+            config.confirmClose = false
+            config.alwaysShowTabBar = true
+            config.verticalTabs = vertical
+            let host = TerminalWindowController(config: config, frame: nil, isQuickTerminal: false)
+            defer { host.window?.close() }
+            let tabs = (0..<4).map { _ in TerminalTabController(layout: .pane(directory: "/tmp"), config: config) }
+            tabs.forEach { host.add($0) }
+            tabs[1].setTabColor(named: "rojo")
+            tabs[2].activePane?.terminal.feed(text: "\u{1b}]7770;start;running command\u{7}")
+            tabs[2].updateTabIndicator()
+            tabs[3].setTabColor(named: "azul")
+            host.select(tabs[3])
+            let root = try XCTUnwrap(host.window?.contentView)
+            let indicators = try tabs.dropFirst().map { try XCTUnwrap($0.tabAccessory) }
+            let rows = try indicators.map { try XCTUnwrap($0.superview) }
+            XCTAssertTrue(indicators[1].subviews.contains { $0 is NSProgressIndicator })
+            host.closeTab(tabs[0])
+            for (indicator, row) in zip(indicators, rows) {
+                XCTAssertTrue(indicator.superview === row)
+                XCTAssertTrue(indicator.isDescendant(of: root))
+            }
+            host.moveTab(tabs[2], toInsertionIndex: 0)
+            for (indicator, row) in zip(indicators, rows) {
+                XCTAssertTrue(indicator.superview === row)
+                XCTAssertTrue(indicator.isDescendant(of: root))
+            }
+        }
+    }
+
+    @MainActor
+    func testContextMenuTargetsInactiveTabInBothLayouts() throws {
+        for vertical in [false, true] {
+            var config = Config()
+            config.shell = "/bin/cat"
+            config.confirmClose = false
+            config.verticalTabs = vertical
+            config.alwaysShowTabBar = true
+            let host = TerminalWindowController(config: config, frame: nil, isQuickTerminal: false)
+            defer { host.window?.close() }
+            let first = TerminalTabController(layout: .pane(directory: "/tmp"), config: config)
+            let second = TerminalTabController(layout: .pane(directory: "/"), config: config)
+            first.customTitle = "first"
+            second.customTitle = "second"
+            host.add(first)
+            host.add(second)
+            host.select(first)
+            let window = try XCTUnwrap(host.window)
+            func findButton(in view: NSView) -> NSButton? {
+                if let button = view as? NSButton, button.title == "second" { return button }
+                return view.subviews.lazy.compactMap { findButton(in: $0) }.first
+            }
+            let button = try XCTUnwrap(findButton(in: XCTUnwrap(window.contentView)))
+            let event = try XCTUnwrap(NSEvent.mouseEvent(
+                with: .rightMouseDown, location: button.convert(NSPoint(x: 5, y: 5), to: nil), modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            let menu = try XCTUnwrap(button.menu(for: event))
+            XCTAssertTrue(host.selectedTab === first)
+            XCTAssertEqual(menu.items.count, 5)
+            XCTAssertEqual(menu.items[0].title, localized("Renombrar pestaña…", "Rename Tab…"))
+            XCTAssertTrue(menu.items[4].isEnabled)
+            let colors = try XCTUnwrap(menu.items[1].submenu)
+            XCTAssertEqual(colors.items.count, TabColor.names.count + 1)
+            XCTAssertEqual(colors.items[0].state, .on)
+            XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(colors.items[1].action), to: colors.items[1].target, from: colors.items[1]))
+            XCTAssertEqual(second.tabColorName, TabColor.names[0])
+            XCTAssertNil(first.tabColorName)
+            XCTAssertTrue(host.selectedTab === first)
+            let updated = try XCTUnwrap(host.tabMenu(for: second)?.items[1].submenu)
+            XCTAssertEqual(updated.items[0].state, .off)
+            XCTAssertEqual(updated.items[1].state, .on)
+            XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(updated.items[0].action), to: updated.items[0].target, from: updated.items[0]))
+            XCTAssertNil(second.tabColorName)
+            XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(menu.items[3].action), to: menu.items[3].target, from: menu.items[3]))
+            XCTAssertEqual(host.tabs.count, 1)
+            XCTAssertTrue(host.selectedTab === first)
+            XCTAssertNil(second.host)
+            XCTAssertEqual(host.tabMenu(for: first)?.items[4].isEnabled, false)
+            XCTAssertNil(host.tabMenu(for: second))
+        }
+    }
+
+    @MainActor
+    func testCloseOtherTabsConfirmsTogetherAndCancellationKeepsEverything() throws {
+        var config = Config()
+        config.shell = "/bin/cat"
+        let host = TerminalWindowController(config: config, frame: nil, isQuickTerminal: false)
+        defer { host.window?.close() }
+        let keeper = TerminalTabController(layout: .pane(directory: "/tmp"), config: config)
+        let running = TerminalTabController(layout: .pane(directory: "/tmp"), config: config)
+        var noConfirmation = config
+        noConfirmation.confirmClose = false
+        let unprompted = TerminalTabController(layout: .pane(directory: "/tmp"), config: noConfirmation)
+        host.add(keeper)
+        host.add(running)
+        running.split(sideBySide: true)
+        host.add(unprompted)
+        keeper.activePane?.terminal.feed(text: "\u{1b}]7770;start;keep running\u{7}")
+        running.panes[0].terminal.feed(text: "\u{1b}]7770;start;sleep first\u{7}")
+        running.panes[1].terminal.feed(text: "\u{1b}]7770;start;sleep second\u{7}")
+        unprompted.activePane?.terminal.feed(text: "\u{1b}]7770;start;no prompt\u{7}")
+        host.select(running)
+        var confirmations: [[String]] = []
+        host.closeOtherTabs(keeping: keeper) { commands in
+            confirmations.append(commands)
+            return false
+        }
+        XCTAssertEqual(confirmations, [["sleep first", "sleep second"]])
+        XCTAssertEqual(host.tabs.count, 3)
+        XCTAssertTrue(host.selectedTab === running)
+        XCTAssertTrue(host.tabs.allSatisfy { !$0.closeIsConfirmed && $0.host === host })
+        host.closeOtherTabs(keeping: keeper) { commands in
+            confirmations.append(commands)
+            return true
+        }
+        XCTAssertEqual(confirmations, [["sleep first", "sleep second"], ["sleep first", "sleep second"]])
+        XCTAssertEqual(host.tabs.count, 1)
+        XCTAssertTrue(host.selectedTab === keeper)
+        XCTAssertTrue(keeper.activePane?.terminal.process.running == true)
+        XCTAssertNil(running.host)
+        XCTAssertNil(unprompted.host)
+    }
+
+    @MainActor
     func testSwitchingLayoutsPreservesSessionsSplitsAndFocus() throws {
         var config = Config()
         config.shell = "/bin/cat"

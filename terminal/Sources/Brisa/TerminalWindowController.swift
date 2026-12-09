@@ -101,6 +101,7 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
         ) { [weak self] _ in self?.onStateChange?() }
         tabBar.onSelect = { [weak self] tab in self?.select(tab) }
         tabBar.onClose = { [weak self] tab in self?.closeTab(tab) }
+        tabBar.onMenu = { [weak self] tab in self?.tabMenu(for: tab) }
         tabBar.onReorder = { [weak self] tab, index in self?.moveTab(tab, toInsertionIndex: index) }
         tabBar.onNew = { [weak self] in
             guard let tab = self?.selectedTab else { return }
@@ -194,6 +195,57 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
         } else {
             refreshTabs()
             onStateChange?()
+        }
+    }
+
+    func tabMenu(for tab: TerminalTabController) -> NSMenu? {
+        guard tabs.contains(where: { $0 === tab }) else { return nil }
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menu.addItem(ClosureMenuItem(title: localized("Renombrar pestaña…", "Rename Tab…")) { [weak self, weak tab] in
+            guard let self, let tab else { return }
+            self.select(tab)
+            tab.promptForTabName()
+        })
+        let colors = NSMenu(title: localized("Color de pestaña", "Tab Color"))
+        colors.autoenablesItems = false
+        let none = ClosureMenuItem(title: localized("Ninguno", "None")) { [weak tab] in tab?.setTabColor(named: nil) }
+        none.state = tab.tabColorName == nil ? .on : .off
+        colors.addItem(none)
+        for name in TabColor.names {
+            let display = TabColor.displayName(of: name)
+            let item = ClosureMenuItem(title: display.prefix(1).uppercased() + display.dropFirst()) { [weak tab] in
+                tab?.setTabColor(named: name)
+            }
+            item.state = tab.tabColorName == name ? .on : .off
+            colors.addItem(item)
+        }
+        let colorItem = NSMenuItem(title: colors.title, action: nil, keyEquivalent: "")
+        colorItem.submenu = colors
+        menu.addItem(colorItem)
+        menu.addItem(.separator())
+        menu.addItem(ClosureMenuItem(title: localized("Cerrar pestaña", "Close Tab")) { [weak self, weak tab] in
+            if let tab { self?.closeTab(tab) }
+        })
+        let others = ClosureMenuItem(title: localized("Cerrar otras pestañas", "Close Other Tabs")) { [weak self, weak tab] in
+            if let tab { self?.closeOtherTabs(keeping: tab) }
+        }
+        others.isEnabled = tabs.count > 1
+        menu.addItem(others)
+        return menu
+    }
+
+    func closeOtherTabs(keeping tab: TerminalTabController,
+                        confirm: ([String]) -> Bool = CloseConfirmation.confirm) {
+        guard tabs.contains(where: { $0 === tab }) else { return }
+        let others = tabs.filter { $0 !== tab }
+        guard !others.isEmpty else { return }
+        let commands = others.filter { !$0.closeIsConfirmed && $0.config.confirmClose }.flatMap(\.runningCommands)
+        guard confirm(commands) else { return }
+        select(tab)
+        for other in others {
+            other.closeIsConfirmed = true
+            closeTab(other)
         }
     }
 
@@ -420,6 +472,7 @@ private final class TerminalTabBar: NSView {
     override var isFlipped: Bool { true }
     var onSelect: ((TerminalTabController) -> Void)?
     var onClose: ((TerminalTabController) -> Void)?
+    var onMenu: ((TerminalTabController) -> NSMenu?)?
     var onNew: (() -> Void)?
     var onReorder: ((TerminalTabController, Int) -> Void)?
     static let dragType = NSPasteboard.PasteboardType("com.jdpurcell.fleck.tab")
@@ -556,12 +609,20 @@ private final class TerminalTabBar: NSView {
                 viewport: NSSize, scrollerStyle: NSScroller.Style, showShortcuts: Bool, config: Config) {
         self.vertical = vertical
         insertionMarker.layer?.backgroundColor = config.foreground.withAlphaComponent(0.7).cgColor
-        // Reuse rows so background output doesn't interrupt a mouse gesture.
-        while rows.count > tabs.count { rows.removeLast().removeFromSuperview() }
-        while rows.count < tabs.count {
+        // Keep rows with their tabs: recycling by position can remove an
+        // accessory that has already moved into another row during this update.
+        let previousRows = rows
+        let rowsByTab = Dictionary(uniqueKeysWithValues: rows.compactMap { row in
+            row.tab.map { (ObjectIdentifier($0), row) }
+        })
+        rows = tabs.map { tab in
+            if let row = rowsByTab[ObjectIdentifier(tab)] { return row }
             let row = TerminalTabRow()
             addSubview(row)
-            rows.append(row)
+            return row
+        }
+        for row in previousRows where !rows.contains(where: { $0 === row }) {
+            row.removeFromSuperview()
         }
         let width: CGFloat = vertical ? max(0, viewport.width) : 180
         let height: CGFloat = 34
@@ -578,6 +639,10 @@ private final class TerminalTabBar: NSView {
                        shortcut: showShortcuts ? TabShortcuts.label(for: index, count: tabs.count, config: config) : nil, config: config)
             row.onSelect = { [weak self, weak tab] in if let tab { self?.onSelect?(tab) } }
             row.onClose = { [weak self, weak tab] in if let tab { self?.onClose?(tab) } }
+            row.onMenu = { [weak self, weak tab] in
+                guard let tab else { return nil }
+                return self?.onMenu?(tab)
+            }
         }
         if dragLocation != nil { updateInsertionMarker() }
         newButton.contentTintColor = config.foreground.withAlphaComponent(0.65)
@@ -603,6 +668,9 @@ private final class TerminalTabRow: NSView, NSDraggingSource {
     private var accessory: NSView?
     var onSelect: (() -> Void)?
     var onClose: (() -> Void)?
+    var onMenu: (() -> NSMenu?)?
+
+    override func menu(for event: NSEvent) -> NSMenu? { onMenu?() }
 
     init() {
         super.init(frame: .zero)
@@ -644,6 +712,7 @@ private final class TerminalTabRow: NSView, NSDraggingSource {
         }
         for button in [selectButton, closeButton] {
             button.onMiddleClick = { [weak self] event in self?.otherMouseUp(with: event) }
+            button.onMenu = { [weak self] event in self?.menu(for: event) }
         }
     }
 
@@ -684,6 +753,10 @@ private final class TerminalTabRow: NSView, NSDraggingSource {
     }
 
     override func mouseDown(with event: NSEvent) {
+        if event.modifierFlags.contains(.control), let menu = menu(for: event) {
+            NSMenu.popUpContextMenu(menu, with: event, for: self)
+            return
+        }
         mouseDownPoint = event.locationInWindow
     }
 
@@ -768,6 +841,8 @@ private final class TerminalTabRow: NSView, NSDraggingSource {
 private final class TabButton: NSButton {
     var onPrimaryMouseEvent: ((NSEvent) -> Void)?
     var onMiddleClick: ((NSEvent) -> Void)?
+    var onMenu: ((NSEvent) -> NSMenu?)?
+    override func menu(for event: NSEvent) -> NSMenu? { onMenu?(event) ?? super.menu(for: event) }
     var hoverBackgroundColor = NSColor.clear { didSet { updateBackground() } }
     private var hoverArea: NSTrackingArea?
     private var isHovered = false

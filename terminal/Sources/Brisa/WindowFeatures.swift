@@ -34,7 +34,10 @@ enum CloseConfirmation {
         alert.messageText = commands.count == 1
             ? localized("Hay un comando en ejecución", "A command is running")
             : localized("Hay \(commands.count) comandos en ejecución", "\(commands.count) commands are running")
-        alert.informativeText = commands.prefix(6).joined(separator: "\n") + "\n\nCerrar los detiene."
+        alert.informativeText = commands.prefix(6).joined(separator: "\n") + "\n\n"
+            + (commands.count == 1
+                ? localized("Cerrar lo detiene.", "Closing will stop it.")
+                : localized("Cerrar los detiene.", "Closing will stop them."))
         alert.addButton(withTitle: localized("Cerrar", "Close"))
         alert.addButton(withTitle: localized("Cancelar", "Cancel"))
         return alert.runModal() == .alertFirstButtonReturn
