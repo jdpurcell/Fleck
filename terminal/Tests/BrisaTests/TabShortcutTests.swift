@@ -54,7 +54,7 @@ final class TabShortcutTests: XCTestCase {
             let window = try XCTUnwrap(host.window)
             func findBar(in view: NSView) -> NSView? {
                 if let scroll = view as? NSScrollView, let document = scroll.documentView,
-                   document.subviews.contains(where: { $0 is NSButton }) { return document }
+                   document.identifier?.rawValue == "terminal-tab-bar" { return document }
                 return view.subviews.lazy.compactMap { findBar(in: $0) }.first
             }
             window.contentView?.layoutSubtreeIfNeeded()

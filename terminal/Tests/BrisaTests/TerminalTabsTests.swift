@@ -245,7 +245,7 @@ final class TerminalTabsTests: XCTestCase {
             func findBar(in view: NSView) -> NSView? {
                 if let scroll = view as? NSScrollView,
                    let document = scroll.documentView,
-                   document.subviews.contains(where: { $0 is NSButton }) { return document }
+                   document.identifier?.rawValue == "terminal-tab-bar" { return document }
                 return view.subviews.lazy.compactMap { findBar(in: $0) }.first
             }
             let bar = try XCTUnwrap(findBar(in: XCTUnwrap(window.contentView)))
@@ -427,7 +427,7 @@ final class TerminalTabsTests: XCTestCase {
         host.add(second)
         func findBar(in view: NSView) -> NSView? {
             if let scroll = view as? NSScrollView, let document = scroll.documentView,
-               document.subviews.contains(where: { $0 is NSButton }) { return document }
+               document.identifier?.rawValue == "terminal-tab-bar" { return document }
             return view.subviews.lazy.compactMap { findBar(in: $0) }.first
         }
         let window = try XCTUnwrap(host.window)
@@ -469,7 +469,7 @@ final class TerminalTabsTests: XCTestCase {
             }
             func findScroll(in view: NSView) -> NSScrollView? {
                 if let scroll = view as? NSScrollView,
-                   scroll.documentView?.subviews.contains(where: { $0 is NSButton }) == true { return scroll }
+                   scroll.documentView?.identifier?.rawValue == "terminal-tab-bar" { return scroll }
                 return view.subviews.lazy.compactMap { findScroll(in: $0) }.first
             }
             let original = makeWindow()
@@ -507,7 +507,7 @@ final class TerminalTabsTests: XCTestCase {
     }
 
     @MainActor
-    func testNewTabKeepsAdjacentNewTabButtonVisibleWhenOverflowing() throws {
+    func testNewTabButtonStaysVisibleWhenTabsOverflow() throws {
         for vertical in [false, true] {
             var config = Config()
             config.shell = "/bin/cat"
@@ -519,7 +519,7 @@ final class TerminalTabsTests: XCTestCase {
             host.window?.setContentSize(NSSize(width: 480, height: 240))
             func findBar(in view: NSView) -> NSView? {
                 if let scroll = view as? NSScrollView, let document = scroll.documentView,
-                   document.subviews.contains(where: { $0 is NSButton }) { return document }
+                   document.identifier?.rawValue == "terminal-tab-bar" { return document }
                 return view.subviews.lazy.compactMap { findBar(in: $0) }.first
             }
             for _ in 0..<12 {
@@ -527,15 +527,77 @@ final class TerminalTabsTests: XCTestCase {
                 host.add(tab)
                 host.select(tab)
                 let bar = try XCTUnwrap(findBar(in: XCTUnwrap(host.window?.contentView)))
-                let plus = try XCTUnwrap(bar.subviews.first { $0 is NSButton })
+                let strip = try XCTUnwrap(bar.enclosingScrollView?.superview)
+                let plus = try XCTUnwrap(strip.subviews.first { $0 is NSButton })
                 let row = try XCTUnwrap(bar.subviews.last { !($0 is NSButton) })
-                XCTAssertTrue(bar.visibleRect.contains(plus.frame))
+                XCTAssertTrue(strip.bounds.contains(plus.frame))
                 XCTAssertTrue(bar.visibleRect.contains(row.frame))
+                if host.tabs.count == 1 {
+                    let rect = strip.convert(row.bounds, from: row)
+                    XCTAssertEqual(vertical ? plus.frame.minY - rect.maxY : plus.frame.minX - rect.maxX, 4, accuracy: 0.5)
+                }
                 XCTAssertTrue(host.selectedTab === tab)
                 XCTAssertTrue(host.window?.firstResponder === tab.activePane?.terminal)
             }
             XCTAssertGreaterThan(try XCTUnwrap(host.snapshot()?.tabBarScrollOffset), 0)
+            let bar = try XCTUnwrap(findBar(in: XCTUnwrap(host.window?.contentView)))
+            let scroll = try XCTUnwrap(bar.enclosingScrollView)
+            let strip = try XCTUnwrap(scroll.superview)
+            let plus = try XCTUnwrap(strip.subviews.first { $0 is NSButton })
+            let pinned = plus.frame
+            scroll.contentView.scroll(to: .zero)
+            scroll.reflectScrolledClipView(scroll.contentView)
+            host.refreshTabs()
+            XCTAssertEqual(plus.frame, pinned)
+            XCTAssertEqual(vertical ? strip.bounds.maxY - plus.frame.maxY : strip.bounds.maxX - plus.frame.maxX, 6, accuracy: 0.5)
+            XCTAssertFalse(strip.convert(scroll.contentView.bounds, from: scroll.contentView).intersects(plus.frame))
+
+            // Enlarging the window lets + follow the last tab again.
+            host.window?.setContentSize(vertical ? NSSize(width: 480, height: 900) : NSSize(width: 2700, height: 240))
+            let lastTitle = host.tabs.last!.title
+            let lastRow = try XCTUnwrap(bar.subviews.last { view in
+                view.subviews.contains { ($0 as? NSButton)?.title == lastTitle }
+            })
+            let lastRect = strip.convert(lastRow.bounds, from: lastRow)
+            XCTAssertEqual(vertical ? plus.frame.minY - lastRect.maxY : plus.frame.minX - lastRect.maxX, 4, accuracy: 0.5)
+            host.window?.setContentSize(NSSize(width: 480, height: 240))
+            XCTAssertEqual(plus.frame, pinned)
+            for tab in host.tabs.dropFirst() { host.closeTab(tab) }
+            let firstRow = try XCTUnwrap(bar.subviews.first { !($0 is NSButton) })
+            let firstRect = strip.convert(firstRow.bounds, from: firstRow)
+            XCTAssertEqual(vertical ? plus.frame.minY - firstRect.maxY : plus.frame.minX - firstRect.maxX, 4, accuracy: 0.5)
         }
+    }
+
+    @MainActor
+    func testNewTabButtonInsertsAfterActiveTab() throws {
+        var config = Config()
+        config.shell = "/bin/cat"
+        config.confirmClose = false
+        config.alwaysShowTabBar = true
+        let host = TerminalWindowController(config: config, frame: nil, isQuickTerminal: false)
+        defer { host.window?.close() }
+        let tabs = (0..<3).map { _ in TerminalTabController(layout: .pane(directory: "/tmp"), config: config) }
+        tabs.forEach { host.add($0) }
+        host.select(tabs[0])
+        var created: TerminalTabController?
+        tabs[0].onNewTabRequest = { [weak host] parent in
+            let tab = TerminalTabController(layout: .pane(directory: "/tmp"), config: config)
+            created = tab
+            host?.add(tab, after: parent)
+        }
+        func findPlus(in view: NSView) -> NSButton? {
+            if let scroll = view as? NSScrollView, scroll.documentView?.identifier?.rawValue == "terminal-tab-bar" {
+                return scroll.superview?.subviews.compactMap { $0 as? NSButton }.first
+            }
+            return view.subviews.lazy.compactMap { findPlus(in: $0) }.first
+        }
+        let plus = try XCTUnwrap(findPlus(in: XCTUnwrap(host.window?.contentView)))
+        plus.performClick(nil)
+        let newTab = try XCTUnwrap(created)
+        XCTAssertEqual(host.tabs.map(ObjectIdentifier.init), [tabs[0], newTab, tabs[1], tabs[2]].map(ObjectIdentifier.init))
+        XCTAssertTrue(host.selectedTab === newTab)
+        XCTAssertTrue(host.window?.firstResponder === newTab.activePane?.terminal)
     }
 
     @MainActor
@@ -552,7 +614,7 @@ final class TerminalTabsTests: XCTestCase {
         }
         func findTabScroll(in view: NSView) -> NSScrollView? {
             if let scroll = view as? NSScrollView,
-               scroll.documentView?.subviews.contains(where: { $0 is NSButton }) == true {
+               scroll.documentView?.identifier?.rawValue == "terminal-tab-bar" {
                 return scroll
             }
             return view.subviews.lazy.compactMap { findTabScroll(in: $0) }.first

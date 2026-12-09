@@ -15,6 +15,7 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
     private let tintView = NSView()
     private let workspace = NSView()
     private let content = NSView()
+    private let tabStrip = TabStripContainer()
     private let tabScroll = NSScrollView()
     private let tabBar = TerminalTabBar()
     private let sidebarResizeHandle = SidebarResizeHandle()
@@ -72,15 +73,17 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
             workspace.topAnchor.constraint(equalTo: (window.contentLayoutGuide as! NSLayoutGuide).topAnchor),
             workspace.bottomAnchor.constraint(equalTo: backdrop.bottomAnchor),
         ])
-        for view in [tabScroll, content] {
+        for view in [tabStrip, content] {
             view.translatesAutoresizingMaskIntoConstraints = false
             workspace.addSubview(view)
         }
+        tabStrip.addSubview(tabScroll)
+        tabStrip.addSubview(tabBar.newButton)
         horizontalTabDivider.translatesAutoresizingMaskIntoConstraints = false
         workspace.addSubview(horizontalTabDivider)
         sidebarResizeHandle.translatesAutoresizingMaskIntoConstraints = false
         workspace.addSubview(sidebarResizeHandle)
-        sidebarResizeHandle.widthProvider = { [weak self] in self?.tabScroll.frame.width ?? Config.defaultTabSidebarWidth }
+        sidebarResizeHandle.widthProvider = { [weak self] in self?.tabStrip.frame.width ?? Config.defaultTabSidebarWidth }
         sidebarResizeHandle.onResize = { [weak self] width in self?.resizeSidebar(to: width) }
         sidebarResizeHandle.onResizeEnd = { [weak self] in
             guard let self else { return }
@@ -137,9 +140,13 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
 
     required init?(coder: NSCoder) { nil }
 
-    func add(_ tab: TerminalTabController) {
+    func add(_ tab: TerminalTabController, after parent: TerminalTabController? = nil) {
         tab.host = self
-        tabs.append(tab)
+        if let index = tabs.firstIndex(where: { $0 === parent }) {
+            tabs.insert(tab, at: index + 1)
+        } else {
+            tabs.append(tab)
+        }
         tab.container.frame = content.bounds
         tab.container.autoresizingMask = [.width, .height]
         content.addSubview(tab.container)
@@ -291,6 +298,7 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
         tabBarHeightConstraint = nil
         sidebarResizeHandle.isHidden = !showsTabBar || !config.verticalTabs
         horizontalTabDivider.isHidden = !showsTabBar || config.verticalTabs
+        tabStrip.isHidden = !showsTabBar
         tabScroll.isHidden = !showsTabBar
         var constraints = [
             content.trailingAnchor.constraint(equalTo: workspace.trailingAnchor),
@@ -302,34 +310,34 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
                 content.topAnchor.constraint(equalTo: workspace.topAnchor),
             ]
         } else if config.verticalTabs {
-            let width = tabScroll.widthAnchor.constraint(equalToConstant: clampedSidebarWidth(config.tabSidebarWidth))
+            let width = tabStrip.widthAnchor.constraint(equalToConstant: clampedSidebarWidth(config.tabSidebarWidth))
             sidebarWidthConstraint = width
             constraints += [
                 width,
-                sidebarResizeHandle.centerXAnchor.constraint(equalTo: tabScroll.trailingAnchor),
+                sidebarResizeHandle.centerXAnchor.constraint(equalTo: tabStrip.trailingAnchor),
                 sidebarResizeHandle.widthAnchor.constraint(equalToConstant: 6),
                 sidebarResizeHandle.topAnchor.constraint(equalTo: workspace.topAnchor),
                 sidebarResizeHandle.bottomAnchor.constraint(equalTo: workspace.bottomAnchor),
-                tabScroll.leadingAnchor.constraint(equalTo: workspace.leadingAnchor),
-                tabScroll.topAnchor.constraint(equalTo: workspace.topAnchor),
-                tabScroll.bottomAnchor.constraint(equalTo: workspace.bottomAnchor),
-                content.leadingAnchor.constraint(equalTo: tabScroll.trailingAnchor),
+                tabStrip.leadingAnchor.constraint(equalTo: workspace.leadingAnchor),
+                tabStrip.topAnchor.constraint(equalTo: workspace.topAnchor),
+                tabStrip.bottomAnchor.constraint(equalTo: workspace.bottomAnchor),
+                content.leadingAnchor.constraint(equalTo: tabStrip.trailingAnchor),
                 content.topAnchor.constraint(equalTo: workspace.topAnchor),
             ]
         } else {
-            let height = tabScroll.heightAnchor.constraint(equalToConstant: TerminalTabBar.horizontalHeight(for: tabScroll.scrollerStyle))
+            let height = tabStrip.heightAnchor.constraint(equalToConstant: TerminalTabBar.horizontalHeight(for: tabScroll.scrollerStyle))
             tabBarHeightConstraint = height
             constraints += [
                 height,
                 horizontalTabDivider.leadingAnchor.constraint(equalTo: workspace.leadingAnchor),
                 horizontalTabDivider.trailingAnchor.constraint(equalTo: workspace.trailingAnchor),
-                horizontalTabDivider.bottomAnchor.constraint(equalTo: tabScroll.bottomAnchor),
+                horizontalTabDivider.bottomAnchor.constraint(equalTo: tabStrip.bottomAnchor),
                 horizontalTabDivider.heightAnchor.constraint(equalToConstant: 1),
-                tabScroll.leadingAnchor.constraint(equalTo: workspace.leadingAnchor),
-                tabScroll.trailingAnchor.constraint(equalTo: workspace.trailingAnchor),
-                tabScroll.topAnchor.constraint(equalTo: workspace.topAnchor),
+                tabStrip.leadingAnchor.constraint(equalTo: workspace.leadingAnchor),
+                tabStrip.trailingAnchor.constraint(equalTo: workspace.trailingAnchor),
+                tabStrip.topAnchor.constraint(equalTo: workspace.topAnchor),
                 content.leadingAnchor.constraint(equalTo: workspace.leadingAnchor),
-                content.topAnchor.constraint(equalTo: tabScroll.bottomAnchor),
+                content.topAnchor.constraint(equalTo: tabStrip.bottomAnchor),
             ]
         }
         layoutConstraints = constraints
@@ -367,6 +375,13 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
                 window?.contentView?.layoutSubtreeIfNeeded()
             }
         }
+        // Leave a stationary slot for +; when tabs fit, it sits in the blank
+        // space immediately after them instead of at the edge of the strip.
+        let size = tabStrip.bounds.size
+        tabScroll.frame = NSRect(x: 0, y: 0,
+                                 width: max(0, size.width - (config.verticalTabs ? 0 : 40)),
+                                 height: max(0, size.height - (config.verticalTabs ? 44 : 0)))
+        tabScroll.tile()
         tabBar.update(tabs: tabs, selected: selectedTab, vertical: config.verticalTabs,
                       viewport: tabScroll.contentSize, scrollerStyle: tabScroll.scrollerStyle,
                       showShortcuts: showsShortcutHints, config: selectedTab?.config ?? config)
@@ -461,6 +476,10 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
     }
 }
 
+private final class TabStripContainer: NSView {
+    override var isFlipped: Bool { true }
+}
+
 private final class TerminalTabBar: NSView {
     // Expanded overlay scrollers may cover the outer edges of tabs.
     static let scrollbarGutter: CGFloat = 8
@@ -483,7 +502,7 @@ private final class TerminalTabBar: NSView {
     private var scrollTimer: Timer?
     private let insertionMarker = TabInsertionMarker()
     private var rows: [TerminalTabRow] = []
-    private let newButton = TabButton()
+    let newButton = TabButton()
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -492,7 +511,7 @@ private final class TerminalTabBar: NSView {
         newButton.target = self
         newButton.action = #selector(newTab)
         newButton.toolTip = localized("Nueva pestaña", "New Tab")
-        addSubview(newButton)
+        identifier = NSUserInterfaceItemIdentifier("terminal-tab-bar")
         registerForDraggedTypes([Self.dragType])
         insertionMarker.wantsLayer = true
     }
@@ -595,14 +614,7 @@ private final class TerminalTabBar: NSView {
 
     func reveal(_ tab: TerminalTabController, in tabs: [TerminalTabController]) {
         guard let index = tabs.firstIndex(where: { $0 === tab }) else { return }
-        var target = rows[index].frame
-        if index == rows.count - 1, let viewport = enclosingScrollView?.contentView.bounds.size {
-            target = target.union(newButton.frame)
-            // Prefer both controls, but never scroll past the tab's leading edge.
-            if vertical { target.size.height = min(target.height + 6, viewport.height) }
-            else { target.size.width = min(target.width + 6, viewport.width) }
-        }
-        scrollToVisible(target)
+        scrollToVisible(rows[index].frame)
     }
 
     func update(tabs: [TerminalTabController], selected: TerminalTabController?, vertical: Bool,
@@ -628,8 +640,8 @@ private final class TerminalTabBar: NSView {
         let height: CGFloat = 34
         let gutter = scrollerStyle == .overlay ? Self.scrollbarGutter : 0
         frame.size = vertical
-            ? NSSize(width: width, height: max(viewport.height, CGFloat(tabs.count + 1) * (height + 4) + 8))
-            : NSSize(width: max(viewport.width, CGFloat(tabs.count) * (width + 4) + 42), height: viewport.height)
+            ? NSSize(width: width, height: max(viewport.height, CGFloat(tabs.count) * (height + 4) + 2))
+            : NSSize(width: max(viewport.width, CGFloat(tabs.count) * (width + 4) + 2), height: viewport.height)
         for (index, tab) in tabs.enumerated() {
             let row = rows[index]
             row.frame = vertical
@@ -648,9 +660,12 @@ private final class TerminalTabBar: NSView {
         newButton.contentTintColor = config.foreground.withAlphaComponent(0.65)
         newButton.hoverBackgroundColor = config.foreground.withAlphaComponent(0.1)
         newButton.toolTip = localized("Nueva pestaña", "New Tab")
+        let strip = newButton.superview?.bounds.size ?? viewport
         newButton.frame = vertical
-            ? NSRect(x: 6, y: 6 + CGFloat(tabs.count) * (height + 4), width: width - 12 - gutter, height: height)
-            : NSRect(x: 6 + CGFloat(tabs.count) * (width + 4), y: 3, width: 30, height: height)
+            ? NSRect(x: 6, y: min(6 + CGFloat(tabs.count) * (height + 4), max(0, strip.height - 40)),
+                     width: max(0, width - 12 - gutter), height: height)
+            : NSRect(x: min(6 + CGFloat(tabs.count) * (width + 4), max(0, strip.width - 36)),
+                     y: 3, width: 30, height: height)
     }
 }
 

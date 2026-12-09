@@ -959,7 +959,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             }
             windowControllers.append(host)
         }
-        host.add(controller)
+        host.add(controller, after: parent)
         if !isQuickTerminal { controller.activate() }
         scheduleSessionSave()
         refreshTitlesSoon()
