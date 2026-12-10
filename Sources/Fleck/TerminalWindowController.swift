@@ -214,18 +214,41 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
             self.select(tab)
             tab.promptForTabName()
         })
-        let colors = NSMenu(title: localized("Tab Color"))
-        colors.autoenablesItems = false
-        let none = ClosureMenuItem(title: localized("None", table: "TabColors")) { [weak tab] in tab?.setTabColor(named: nil) }
-        none.state = tab.tabColorName == nil ? .on : .off
-        colors.addItem(none)
-        for name in TabColor.names {
-            let display = TabColor.displayName(of: name)
-            let item = ClosureMenuItem(title: display.prefix(1).uppercased() + display.dropFirst()) { [weak tab] in
-                tab?.setTabColor(named: name)
+        let colors: NSMenu
+        if #available(macOS 14.0, *) {
+            var selection = TabColor.names.firstIndex { $0 == tab.tabColorName }
+            let titles = TabColor.names.map { name in
+                let display = TabColor.displayName(of: name)
+                return display.prefix(1).uppercased() + display.dropFirst()
             }
-            item.state = tab.tabColorName == name ? .on : .off
-            colors.addItem(item)
+            colors = NSMenu.palette(colors: TabColor.names.map { TabColor.color(named: $0)! }, titles: titles) { [weak tab] palette in
+                // The native palette toggles a swatch before calling us. Keep
+                // that ability to clear it, but allow only one color at a time.
+                let selected = palette.selectedItems.first { $0.tag != selection }
+                selection = selected?.tag
+                for item in palette.items { item.state = item === selected ? .on : .off }
+                tab?.setTabColor(named: selection.map { TabColor.names[$0] })
+            }
+            colors.title = localized("Tab Color")
+            colors.autoenablesItems = false
+            for (index, item) in colors.items.enumerated() {
+                item.tag = index
+                item.state = index == selection ? .on : .off
+            }
+        } else {
+            colors = NSMenu(title: localized("Tab Color"))
+            colors.autoenablesItems = false
+            let none = ClosureMenuItem(title: localized("None", table: "TabColors")) { [weak tab] in tab?.setTabColor(named: nil) }
+            none.state = tab.tabColorName == nil ? .on : .off
+            colors.addItem(none)
+            for name in TabColor.names {
+                let display = TabColor.displayName(of: name)
+                let item = ClosureMenuItem(title: display.prefix(1).uppercased() + display.dropFirst()) { [weak tab] in
+                    tab?.setTabColor(named: name)
+                }
+                item.state = tab.tabColorName == name ? .on : .off
+                colors.addItem(item)
+            }
         }
         let colorItem = NSMenuItem(title: colors.title, action: nil, keyEquivalent: "")
         colorItem.submenu = colors

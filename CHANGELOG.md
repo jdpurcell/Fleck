@@ -2,6 +2,12 @@
 
 All notable changes to Fleck are documented here. Entries before 0.6.1 describe upstream Brisa releases. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-09
+
+### Added
+
+- Native inline tab-color palette on macOS 14 and later. Click the selected color again to clear it; macOS 13 retains the color submenu.
+
 ## [0.6.2] - 2026-12-09
 
 ### Added
