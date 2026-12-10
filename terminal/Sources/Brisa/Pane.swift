@@ -63,7 +63,6 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
     private let failureGutter = FailureGutterView()
     private var appliedFontFamily: String?
     private var appliedFontSize: CGFloat?
-    private var lastColumnCount = 0
     private var findBarWasShown = false
     private var oscObservation: TerminalOscObservation?
     private var programTitle: String?
@@ -285,7 +284,6 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
             appliedFontFamily = config.fontFamily
             appliedFontSize = config.fontSize
             terminal.font = fontSizeOverride.flatMap { NSFont(descriptor: config.font.fontDescriptor, size: $0) } ?? config.font
-            terminal.clearFailureMarks()
         }
         if let side = config.optionMetaSide {
             terminal.optionAsMetaKey = true
@@ -608,9 +606,7 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
 
     func sizeChanged(source: LocalProcessTerminalView, newCols: Int, newRows: Int) {
         DispatchQueue.main.async { [weak self] in
-            guard let self, self.lastColumnCount != newCols else { return }
-            self.lastColumnCount = newCols
-            self.terminal.clearFailureMarks()
+            self?.failureGutter.needsDisplay = true
         }
     }
 

@@ -42,8 +42,12 @@ final class BrisaTerminalView: LocalProcessTerminalView {
     nonisolated(unsafe) private var state = ShellState()
     nonisolated(unsafe) private var terminalReference: Terminal?
 
-    private var failedOutputRanges: [ClosedRange<Int>] = []
-    private var lastOutputEnd = -1
+    private struct FailedOutputAnchor {
+        weak var prompt: BufferLine?
+        var generation: UInt64
+    }
+    private var failedOutputAnchors: [FailedOutputAnchor] = []
+    private var failureColumns = 0
     private var lastTrimmedLines = 0
 
     var completionStyle = "popup" {
@@ -288,28 +292,26 @@ final class BrisaTerminalView: LocalProcessTerminalView {
     }
 
     private func noteCommandOutput(failed: Bool, rowAfterOutput: Int?) {
-        guard let rows = semanticCommandOutputRows() else { return }
-        let trimmed: (lastOutputRow: Int, trimmedLines: Int)? = readTerminal { terminal in
+        guard failed, let rows = semanticCommandOutputRows() else { return }
+        let captured = readTerminal { terminal -> (line: BufferLine, generation: UInt64, columns: Int)? in
             var last = rows.upperBound
-            if let rowAfterOutput, rows.contains(rowAfterOutput - 1) {
-                last = rowAfterOutput - 1
+            if let rowAfterOutput, rows.contains(rowAfterOutput - 1) { last = rowAfterOutput - 1 }
+            while last >= rows.lowerBound, terminal.semanticRowKind(at: last) != nil { last -= 1 }
+            guard last >= rows.lowerBound else { return nil }
+            for row in stride(from: rows.lowerBound - 1, through: 0, by: -1) {
+                if terminal.semanticPromptMarks(at: row).contains(where: { $0.kind == .initial }) {
+                    guard let line = terminal.bufferLine(atRow: row) else { return nil }
+                    return (line, line.generation, terminal.cols)
+                }
             }
-            while last >= rows.lowerBound, terminal.semanticRowKind(at: last) != nil {
-                last -= 1
-            }
-            return (last, terminal.buffer.totalLinesTrimmed)
-        }
-        guard let trimmed, trimmed.lastOutputRow >= rows.lowerBound else { return }
-
-        let first = rows.lowerBound + trimmed.trimmedLines
-        let last = trimmed.lastOutputRow + trimmed.trimmedLines
-        guard first > lastOutputEnd else { return }
-        lastOutputEnd = last
-        guard failed else { return }
-
-        failedOutputRanges.append(first...last)
-        if failedOutputRanges.count > BrisaTerminalView.failedRangeLimit {
-            failedOutputRanges.removeFirst(failedOutputRanges.count - BrisaTerminalView.failedRangeLimit)
+            return nil
+        } ?? nil
+        guard let captured else { return }
+        failedOutputAnchors.removeAll { $0.prompt == nil || $0.prompt === captured.line }
+        if failedOutputAnchors.isEmpty { failureColumns = captured.columns }
+        failedOutputAnchors.append(FailedOutputAnchor(prompt: captured.line, generation: captured.generation))
+        if failedOutputAnchors.count > BrisaTerminalView.failedRangeLimit {
+            failedOutputAnchors.removeFirst(failedOutputAnchors.count - BrisaTerminalView.failedRangeLimit)
         }
     }
 
@@ -318,26 +320,55 @@ final class BrisaTerminalView: LocalProcessTerminalView {
     }
 
     func clearFailureMarks() {
-        failedOutputRanges.removeAll()
-        lastOutputEnd = -1
+        failedOutputAnchors.removeAll()
+        failureColumns = 0
+        lastTrimmedLines = 0
         onViewportChange?()
     }
 
     func failedRowsInViewport() -> [ClosedRange<Int>] {
-        guard !failedOutputRanges.isEmpty, !fullScreenProgramIsRunning,
-              let viewport = viewportSnapshot() else { return [] }
-        if viewport.trimmedLines < lastTrimmedLines {
-            failedOutputRanges.removeAll()
-            lastOutputEnd = -1
-        }
-        lastTrimmedLines = viewport.trimmedLines
-
-        let offset = viewport.trimmedLines + viewport.topRow
-        return failedOutputRanges.compactMap { range in
-            let first = max(range.lowerBound - offset, 0)
-            let last = min(range.upperBound - offset, viewport.rows - 1)
-            return first <= last ? first...last : nil
-        }
+        guard !failedOutputAnchors.isEmpty, !fullScreenProgramIsRunning else { return [] }
+        // Resolve anchors, wrapping, and viewport geometry under one lock: live
+        // resizing can reflow the buffer on SwiftTerm's render thread.
+        return readTerminal { terminal in
+            guard !terminal.isCurrentBufferAlternate else { return [] }
+            let trimmed = terminal.buffer.totalLinesTrimmed
+            if trimmed < lastTrimmedLines { failedOutputAnchors.removeAll() }
+            lastTrimmedLines = trimmed
+            let reflowed = failureColumns != terminal.cols
+            failureColumns = terminal.cols
+            let byLine = Dictionary(uniqueKeysWithValues: failedOutputAnchors.compactMap { anchor in
+                anchor.prompt.map { (ObjectIdentifier($0), anchor) }
+            })
+            // Prompt lines retain their identity through reflow. Output cells
+            // carry semantic roles into every newly wrapped row.
+            var found: [(anchor: FailedOutputAnchor, rows: ClosedRange<Int>?)] = []
+            var active: Int?
+            var row = 0
+            while let line = terminal.bufferLine(atRow: row) {
+                defer { row += 1 }
+                if terminal.semanticPromptMarks(at: row).contains(where: { $0.kind == .initial }) {
+                    active = nil
+                    if var anchor = byLine[ObjectIdentifier(line)], reflowed || anchor.generation == line.generation {
+                        anchor.generation = line.generation
+                        active = found.count
+                        found.append((anchor, nil))
+                    }
+                } else if let active, (0..<terminal.cols).contains(where: {
+                    terminal.semanticContent(at: Position(col: $0, row: row)) == .output
+                }) {
+                    found[active].rows = (found[active].rows?.lowerBound ?? row)...row
+                }
+            }
+            failedOutputAnchors = found.compactMap { $0.rows == nil ? nil : $0.anchor }
+            let top = terminal.buffer.yDisp
+            return found.compactMap { output in
+                guard let range = output.rows else { return nil }
+                let first = max(range.lowerBound - top, 0)
+                let last = min(range.upperBound - top, terminal.rows - 1)
+                return first <= last ? first...last : nil
+            }
+        } ?? []
     }
 
     nonisolated override func bufferActivated(source: Terminal) {
