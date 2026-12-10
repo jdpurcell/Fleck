@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="assets/fleck-icon.png" width="128" height="128" alt="Fleck icon">
-</p>
-
 <h1 align="center">Fleck</h1>
 
 <p align="center">
@@ -125,29 +121,23 @@ Settings covers the common options. Everything else lives in `~/.config/fleck/co
 }
 ```
 
-## Project structure
-
-- `terminal/`: the macOS app (Swift).
-- `assets/`: images used in this README.
-
 ## Build from source
 
 Requires Xcode 15 or later (Swift 5.9).
 
 ```bash
-cd terminal
-FLECK_SKIP_NOTARIZE=1 ./scripts/build-app.sh   # terminal/dist/Fleck.app
-swift test                                      # unit tests
+FLECK_SKIP_NOTARIZE=1 ./scripts/build-app.sh   # dist/Fleck.app
+swift test                                     # unit tests
 ```
 
 ### Releasing
 
 ```bash
 ./scripts/build-app.sh   # signs with "Developer ID Application" and notarizes with the notarytool profile "fleck"
-./scripts/build-dmg.sh   # terminal/dist/Fleck-<version>.dmg, signed and notarized
+./scripts/build-dmg.sh   # dist/Fleck-<version>.dmg, signed and notarized
 ```
 
-Bump `version` in `terminal/scripts/build-app.sh` first, then upload the DMG to the `v<version>` release in `jdpurcell/Fleck`.
+Bump `version` in `scripts/build-app.sh` first, then upload the DMG to the `v<version>` release in `jdpurcell/Fleck`.
 
 ### GitHub Actions
 
@@ -160,7 +150,7 @@ Configure these repository secrets:
 - `APPLE_ID_USER`: Apple ID used for notarization.
 - `APPLE_ID_PASS`: Apple app-specific password.
 
-Missing credentials fail the release build. Packaging uses only native macOS tools: CI tries the existing Finder styling for up to 30 seconds, then falls back to a plain DMG if Finder is unavailable. Local `build-dmg.sh` builds still require the styled layout by default. The filename is `Fleck-<version>.dmg`, using the version in `terminal/scripts/build-app.sh`.
+Missing credentials fail the release build. Packaging uses only native macOS tools: CI tries the existing Finder styling for up to 30 seconds, then falls back to a plain DMG if Finder is unavailable. Local `build-dmg.sh` builds still require the styled layout by default. The filename is `Fleck-<version>.dmg`, using the version in `scripts/build-app.sh`.
 
 ## License
 
@@ -168,11 +158,11 @@ Fleck is released under the [GNU General Public License v3.0](LICENSE).
 
 ## Credits
 
-Fleck is a fork of [Brisa](https://github.com/KevinArce98/brisa), created by Kevin Arias. Original attribution and license notices are retained.
+Fleck is a fork of the original Swift/SwiftTerm version of [Brisa](https://github.com/KevinArce98/brisa), created by Kevin Arias. Original attribution and license notices are retained.
 
 - [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm), MIT
 - [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions), MIT
 - [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting), BSD 3-Clause
 - [DM Mono](https://github.com/googlefonts/dm-mono), SIL Open Font License 1.1
 
-The full license texts are in `terminal/Resources/licenses/`.
+The full license texts are in `Resources/licenses/`.

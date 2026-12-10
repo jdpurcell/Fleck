@@ -17,7 +17,7 @@ jobs:
       - name: Build app
         env:
           FLECK_SKIP_NOTARIZE: '1'
-        run: terminal/scripts/build-app.sh
+        run: scripts/build-app.sh
 
       - name: Sign, package, and notarize
         shell: pwsh
@@ -29,12 +29,12 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          & ./terminal/scripts/install_cert_macos.ps1
-          zsh terminal/scripts/package-release.sh
+          & ./scripts/install_cert_macos.ps1
+          zsh scripts/package-release.sh
 
       - name: Upload DMG
         uses: actions/upload-artifact@v7
         with:
-          path: terminal/dist/Fleck-*.dmg
+          path: dist/Fleck-*.dmg
           if-no-files-found: error
           archive: false

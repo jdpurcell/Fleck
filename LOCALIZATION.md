@@ -16,8 +16,8 @@ Use positional placeholders (`%1$@`, `%2$@`) when arguments repeat or translator
 From the repository root, run:
 
 ```sh
-python3 terminal/scripts/update-localizations.py
-python3 terminal/scripts/update-localizations.py --check
+python3 scripts/update-localizations.py
+python3 scripts/update-localizations.py --check
 ```
 
 The first command regenerates the English reference tables from `localized(...)` calls and reports missing translations. It never overwrites Spanish translations. The second checks without rewriting files. The extractor is specific to Fleck's small helper; Xcode's automatic string-catalog extraction does not recognize these custom calls.

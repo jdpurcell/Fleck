@@ -27,16 +27,29 @@ All notable changes to Fleck are documented here. Entries before 0.6.1 describe 
 
 ## [0.6.1] - 2026-12-07
 
+First release of Fleck, a fork of Brisa.
+
+### Added
+
+- Editable mouse selections, drag selection, word and whole-input selection, and support for wrapped and multiline input.
+- Completion popup for browsing and choosing shell completions, with the original terminal-style completion available as an option.
+- Customizable tabs: horizontal or vertical layouts, adjustable sidebar width, drag-to-reorder, middle-click closing, and optional hiding with a single tab.
+- Tab shortcut badges appear when holding a shortcut’s modifiers. Numbered-tab shortcuts are configurable in Settings, with confirmation before replacing an existing shortcut.
+
 ### Changed
 
-- Improved mouse editing: editable selections, drag selection, word and whole-input selection, and better handling of wrapped and multiline input.
-- New completion popup: browse and choose shell completions, with the original terminal-style completion available as an option.
-- Customizable tabs: horizontal or vertical layouts, adjustable sidebar width, drag-to-reorder, middle-click closing, and optional hiding with a single tab.
-- Shortcut improvements: hold a shortcut’s modifiers to reveal tab shortcut badges. Added numbered-tab shortcuts to Settings and confirmation before replacing an existing shortcut.
-- Removed automatic update downloading: update checking remains, with downloads handled through the GitHub release page.
 - Refreshed macOS appearance, including modern window controls.
-- Fixed directory tracking on Macs with inconsistent hostnames, which could prevent tab titles and saved session directories from updating when changing folders.
-- Fleck branding and isolated settings, plus English/Spanish translation fixes and more tolerant handling of unknown shortcut actions.
+- Fleck branding and settings stored separately from Brisa.
+- Unknown shortcut actions are ignored instead of triggering a configuration warning.
+
+### Removed
+
+- Automatic update downloading. Update checking remains, with downloads handled through the GitHub release page.
+
+### Fixed
+
+- Directory tracking on Macs with inconsistent hostnames, which could prevent tab titles and saved session directories from updating when changing folders.
+- Missing or incorrect English/Spanish translations in user-facing messages.
 
 ## [0.5.1] - 2026-12-05
 
@@ -104,10 +117,3 @@ First public release.
 - Two-line prompt with folder, git branch and status, and command duration.
 - Command blocks, command palette, frequent folders with `z` and a global quick terminal.
 - Four built-in themes (Bruma, Tinta, Grafito, Papel) and a settings window.
-
-[0.6.2]: https://github.com/jdpurcell/Fleck/releases/tag/v0.6.2
-[0.6.1]: https://github.com/jdpurcell/Fleck/releases/tag/v0.6.1
-[0.5.1]: https://github.com/KevinArce98/brisa/releases/tag/v0.5.1
-[0.5.0]: https://github.com/KevinArce98/brisa/releases/tag/v0.5.0
-[0.4.0]: https://github.com/KevinArce98/brisa/releases/tag/v0.4.0
-[0.3.1]: https://github.com/KevinArce98/brisa/releases/tag/v0.3.1

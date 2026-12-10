@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="assets/fleck-icon.png" width="128" height="128" alt="Icono de Fleck">
-</p>
-
 <h1 align="center">Fleck</h1>
 
 <p align="center">
@@ -125,29 +121,23 @@ Ajustes cubre las opciones habituales. El resto vive en `~/.config/fleck/config.
 }
 ```
 
-## Estructura
-
-- `terminal/`: la app de macOS (Swift).
-- `assets/`: imágenes utilizadas en este README.
-
 ## Compilar desde el código
 
 Requiere Xcode 15 o superior (Swift 5.9).
 
 ```bash
-cd terminal
-FLECK_SKIP_NOTARIZE=1 ./scripts/build-app.sh   # terminal/dist/Fleck.app
-swift test                                      # pruebas unitarias
+FLECK_SKIP_NOTARIZE=1 ./scripts/build-app.sh   # dist/Fleck.app
+swift test                                     # pruebas unitarias
 ```
 
 ### Publicar una versión
 
 ```bash
 ./scripts/build-app.sh   # firma con "Developer ID Application" y notariza con el perfil de notarytool "fleck"
-./scripts/build-dmg.sh   # terminal/dist/Fleck-<versión>.dmg firmado y notarizado
+./scripts/build-dmg.sh   # dist/Fleck-<versión>.dmg firmado y notarizado
 ```
 
-Primero sube `version` en `terminal/scripts/build-app.sh` y publica el DMG en el release `v<versión>` de `jdpurcell/Fleck`.
+Primero sube `version` en `scripts/build-app.sh` y publica el DMG en el release `v<versión>` de `jdpurcell/Fleck`.
 
 ### GitHub Actions
 
@@ -160,7 +150,7 @@ Configura estos secretos del repositorio:
 - `APPLE_ID_USER`: Apple ID para la notarización.
 - `APPLE_ID_PASS`: contraseña de aplicación de Apple.
 
-La compilación falla si faltan las credenciales. El empaquetado solo utiliza herramientas nativas de macOS: CI intenta aplicar el diseño de Finder durante un máximo de 30 segundos y genera un DMG sencillo si Finder no está disponible. Las compilaciones locales con `build-dmg.sh` siguen exigiendo el diseño por defecto. El nombre es `Fleck-<versión>.dmg`, con la versión de `terminal/scripts/build-app.sh`.
+La compilación falla si faltan las credenciales. El empaquetado solo utiliza herramientas nativas de macOS: CI intenta aplicar el diseño de Finder durante un máximo de 30 segundos y genera un DMG sencillo si Finder no está disponible. Las compilaciones locales con `build-dmg.sh` siguen exigiendo el diseño por defecto. El nombre es `Fleck-<versión>.dmg`, con la versión de `scripts/build-app.sh`.
 
 ## Licencia
 
@@ -168,11 +158,11 @@ Fleck se distribuye bajo la [GNU General Public License v3.0](LICENSE).
 
 ## Créditos
 
-Fleck es un fork de [Brisa](https://github.com/KevinArce98/brisa), creado por Kevin Arias. Se conservan la atribución y los avisos de licencia originales.
+Fleck es un fork de la versión original de [Brisa](https://github.com/KevinArce98/brisa) en Swift/SwiftTerm, creada por Kevin Arias. Se conservan la atribución y los avisos de licencia originales.
 
 - [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm), MIT
 - [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions), MIT
 - [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting), BSD 3-Clause
 - [DM Mono](https://github.com/googlefonts/dm-mono), SIL Open Font License 1.1
 
-Las licencias completas están en `terminal/Resources/licenses/`.
+Las licencias completas están en `Resources/licenses/`.
