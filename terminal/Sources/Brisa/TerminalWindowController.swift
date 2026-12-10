@@ -755,7 +755,7 @@ private final class TerminalTabRow: NSView, NSDraggingSource {
 
     private func updateAppearance() {
         layer?.backgroundColor = foreground.withAlphaComponent(isSelected ? 0.11 : (isHovered ? 0.065 : 0.025)).cgColor
-        selectButton.contentTintColor = foreground.withAlphaComponent(isSelected ? 1 : (isHovered ? 0.85 : 0.6))
+        updateTitle()
     }
 
     override func otherMouseDown(with event: NSEvent) {
@@ -818,17 +818,24 @@ private final class TerminalTabRow: NSView, NSDraggingSource {
         let badgeWidth = shortcutBadge.isHidden ? 0 : ceil(shortcutBadge.intrinsicContentSize.width) + 8
         let titleEnd = shortcutBadge.isHidden ? bounds.width - 28 : bounds.width - 31 - badgeWidth - 6
         selectButton.frame = NSRect(x: inset, y: 0, width: max(0, titleEnd - inset), height: bounds.height)
-        if let tab {
-            selectButton.title = tab.title
-            if tab.customTitle == nil, let path = tab.activePane?.tabDirectoryPath, let font = selectButton.font {
-                let prefix = tab.isBroadcasting ? "⦿ " : ""
-                let prefixWidth = (prefix as NSString).size(withAttributes: [.font: font]).width
-                let titleWidth = selectButton.cell!.titleRect(forBounds: selectButton.bounds).width
-                selectButton.title = prefix + TabPathTitle.truncated(path, width: max(0, titleWidth - prefixWidth), font: font)
-            }
-        }
+        updateTitle()
         shortcutBadge.frame = NSRect(x: bounds.width - 31 - badgeWidth, y: 8, width: badgeWidth, height: 18)
         closeButton.frame = NSRect(x: bounds.width - 27, y: 7, width: 20, height: 20)
+    }
+
+    private func updateTitle() {
+        guard let tab, let font = selectButton.font else { return }
+        selectButton.title = tab.title
+        let color = foreground.withAlphaComponent(isSelected ? 1 : (isHovered ? 0.85 : 0.6))
+        let title = NSMutableAttributedString(string: tab.title, attributes: [.font: font, .foregroundColor: color])
+        if tab.customTitle == nil, let path = tab.activePane?.tabDirectoryPath {
+            let prefix = tab.isBroadcasting ? "⦿ " : ""
+            let prefixWidth = (prefix as NSString).size(withAttributes: [.font: font]).width
+            let titleWidth = selectButton.cell!.titleRect(forBounds: selectButton.bounds).width
+            title.mutableString.setString(prefix)
+            title.append(TabPathTitle.attributed(path, width: max(0, titleWidth - prefixWidth), font: font, color: color))
+        }
+        selectButton.attributedTitle = title
     }
 
     func update(tab: TerminalTabController, selected: Bool, shortcut: String?, config: Config) {
