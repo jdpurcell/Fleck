@@ -205,15 +205,64 @@ final class SettingsModel: ObservableObject {
 struct SettingsView: View {
     @ObservedObject var model: SettingsModel
 
-    var body: some View {
-        TabView {
-            appearanceTab.tabItem { Label(localized("Appearance"), systemImage: "paintpalette") }
-            behaviorTab.tabItem { Label(localized("Behavior"), systemImage: "gearshape") }
-            shortcutsTab.tabItem { Label(localized("Shortcuts"), systemImage: "keyboard") }
-            snippetsTab.tabItem { Label(localized("Snippets"), systemImage: "text.insert") }
+    private enum Category: CaseIterable, Hashable {
+        case appearance, behavior, shortcuts, snippets
+
+        var title: String {
+            switch self {
+            case .appearance: localized("Appearance")
+            case .behavior: localized("Behavior")
+            case .shortcuts: localized("Shortcuts")
+            case .snippets: localized("Snippets")
+            }
         }
-        .frame(width: 560, height: 560)
-        .padding(.top, 8)
+
+        var symbol: String {
+            switch self {
+            case .appearance: "paintpalette"
+            case .behavior: "gearshape"
+            case .shortcuts: "keyboard"
+            case .snippets: "text.insert"
+            }
+        }
+    }
+
+    @State private var selectedCategory: Category? = .appearance
+
+    private var sidebarWidth: CGFloat {
+        let font = NSFontManager.shared.convert(NSFont.preferredFont(forTextStyle: .body), toHaveTrait: .boldFontMask)
+        let titleWidth = Category.allCases.map {
+            ($0.title as NSString).size(withAttributes: [.font: font]).width
+        }.max() ?? 0
+        return ceil(titleWidth) + 64 // Icon, label spacing and list insets.
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            List(Category.allCases, id: \.self, selection: $selectedCategory) { category in
+                Label(category.title, systemImage: category.symbol)
+                    .padding(.vertical, 5)
+                    .tag(category)
+            }
+            .listStyle(.sidebar)
+            .font(.body)
+            .id(model.config.language)
+            .frame(width: sidebarWidth)
+
+            Divider()
+
+            Group {
+                switch selectedCategory ?? .appearance {
+                case .appearance: appearanceTab
+                case .behavior: behaviorTab
+                case .shortcuts: shortcutsTab
+                case .snippets: snippetsTab
+                }
+            }
+            .frame(minWidth: 540, maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(minWidth: 740, minHeight: 480)
+        .onChange(of: selectedCategory) { _ in model.recordingAction = nil }
     }
 
     private var themeSelection: Binding<String> {
@@ -331,6 +380,7 @@ struct SettingsView: View {
                         Text(language.displayName).tag(language)
                     }
                 }
+                .id(model.config.language)
             }
             Section(localized("Session")) {
                 Toggle(localized("Restore tabs and folders on launch"), isOn: model.binding(\.restoreSession))
@@ -542,7 +592,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         model = SettingsModel(config: config)
         let hosting = NSHostingController(rootView: SettingsView(model: model))
         let window = NSWindow(contentViewController: hosting)
-        window.styleMask = [.titled, .closable]
+        window.styleMask = [.titled, .closable, .resizable]
+        window.contentMinSize = NSSize(width: 740, height: 480)
+        window.setContentSize(NSSize(width: 820, height: 620))
         window.tabbingMode = .disallowed
         window.isReleasedWhenClosed = false
         super.init(window: window)
