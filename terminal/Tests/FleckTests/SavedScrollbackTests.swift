@@ -1,19 +1,19 @@
 import AppKit
 import SwiftTerm
 import XCTest
-@testable import Brisa
+@testable import Fleck
 
 @MainActor
 final class SavedScrollbackTests: XCTestCase {
-    private func terminal(columns: Int) -> BrisaTerminalView {
+    private func terminal(columns: Int) -> FleckTerminalView {
         _ = NSApplication.shared
-        let view = BrisaTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
+        let view = FleckTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
         view.captureTerminalReference()
         view.resize(cols: columns, rows: 30)
         return view
     }
 
-    private func snapshot(_ terminal: BrisaTerminalView) throws -> TerminalContentSnapshot {
+    private func snapshot(_ terminal: FleckTerminalView) throws -> TerminalContentSnapshot {
         try XCTUnwrap(terminal.terminalContentSnapshot(region: .all, buffer: .normal))
     }
 

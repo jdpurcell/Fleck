@@ -35,7 +35,7 @@ struct PaneProgress: Equatable {
 }
 
 final class FailureGutterView: NSView {
-    weak var terminal: BrisaTerminalView?
+    weak var terminal: FleckTerminalView?
     var color = NSColor.systemRed
     var topInset: CGFloat = 0
 
@@ -59,7 +59,7 @@ final class FailureGutterView: NSView {
 
 final class Pane: NSView, LocalProcessTerminalViewDelegate {
     let paneID = UUID().uuidString
-    let terminal: BrisaTerminalView
+    let terminal: FleckTerminalView
     private let failureGutter = FailureGutterView()
     private var appliedFontFamily: String?
     private var appliedFontSize: CGFloat?
@@ -123,7 +123,7 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
         fontSizeOverride = fontSize
         pendingInitialCommand = initialCommand
         let frame = NSRect(x: 0, y: 0, width: 600, height: 400)
-        terminal = BrisaTerminalView(frame: frame.insetBy(dx: config.padding, dy: config.padding))
+        terminal = FleckTerminalView(frame: frame.insetBy(dx: config.padding, dy: config.padding))
         super.init(frame: frame)
 
         wantsLayer = true
@@ -338,7 +338,7 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
         var executableName = "-" + (shell as NSString).lastPathComponent
         let resources = Bundle.main.resourcePath ?? ""
         if FileManager.default.fileExists(atPath: resources + "/bin/fleck") {
-            environment.append("BRISA_BIN=\(resources)/bin")
+            environment.append("FLECK_BIN=\(resources)/bin")
         }
 
         switch shellKind {
@@ -346,13 +346,13 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
             let integrationDirectory = resources + "/zsh"
             if FileManager.default.fileExists(atPath: integrationDirectory + "/.zshenv") {
                 if let userZdotdir = hostEnvironment["ZDOTDIR"] {
-                    environment.append("BRISA_USER_ZDOTDIR=\(userZdotdir)")
+                    environment.append("FLECK_USER_ZDOTDIR=\(userZdotdir)")
                 }
-                environment.append("BRISA_ZSH=\(integrationDirectory)")
+                environment.append("FLECK_ZSH=\(integrationDirectory)")
                 environment.append("ZDOTDIR=\(integrationDirectory)")
             }
         case .bash:
-            let script = resources + "/shell/brisa.bash"
+            let script = resources + "/shell/fleck.bash"
             if FileManager.default.fileExists(atPath: script) {
                 arguments = ["--rcfile", script, "-i"]
                 executableName = "bash"
@@ -360,10 +360,10 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
                 shellKind = .other
             }
         case .fish:
-            let script = resources + "/shell/brisa.fish"
+            let script = resources + "/shell/fleck.fish"
             if FileManager.default.fileExists(atPath: script) {
-                environment.append("BRISA_FISH=\(script)")
-                arguments = ["--login", "--init-command", "source \"$BRISA_FISH\""]
+                environment.append("FLECK_FISH=\(script)")
+                arguments = ["--login", "--init-command", "source \"$FLECK_FISH\""]
                 executableName = "fish"
             } else {
                 shellKind = .other

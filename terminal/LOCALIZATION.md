@@ -1,6 +1,6 @@
 # Localization
 
-English is the source language. UI code uses `localized("Close Tab")`; Spanish text lives in Apple's `.strings` and `.stringsdict` resources under `Sources/Brisa/Resources/es.lproj`. The helper uses Foundation bundle lookup and formatting, with English source text as the fallback. It selects a language-specific bundle so the interface-language setting can override the system language without restarting the app.
+English is the source language. UI code uses `localized("Close Tab")`; Spanish text lives in Apple's `.strings` and `.stringsdict` resources under `Sources/Fleck/Resources/es.lproj`. The helper uses Foundation bundle lookup and formatting, with English source text as the fallback. It selects a language-specific bundle so the interface-language setting can override the system language without restarting the app.
 
 ## Updating UI strings
 
@@ -32,7 +32,7 @@ Spanish translations are in `Resources/shell/localizations/es.zsh`. These catalo
 
 ## Adding a language
 
-1. Add its language code to `Language` in `Sources/Brisa/Localization.swift`. The picker and config validation use that list automatically.
+1. Add its language code to `Language` in `Sources/Fleck/Localization.swift`. The picker and config validation use that list automatically.
 2. Add a matching `.lproj` resource directory, translating the string tables, plural resources, credits, and permission descriptions.
 3. Add a corresponding shell catalog under `Resources/shell/localizations`.
 4. Run the extraction/check command, localization tests, and app build. Resource packaging picks up the added localization automatically.

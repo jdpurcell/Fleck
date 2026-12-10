@@ -10,15 +10,15 @@ let package = Package(
     ],
     targets: [
         .executableTarget(
-            name: "Brisa",
+            name: "Fleck",
             dependencies: [.product(name: "SwiftTerm", package: "SwiftTerm")],
-            path: "Sources/Brisa",
+            path: "Sources/Fleck",
             resources: [.process("Resources")]
         ),
         .testTarget(
-            name: "BrisaTests",
-            dependencies: ["Brisa"],
-            path: "Tests/BrisaTests"
+            name: "FleckTests",
+            dependencies: ["Fleck"],
+            path: "Tests/FleckTests"
         ),
     ]
 )

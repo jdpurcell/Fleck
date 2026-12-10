@@ -69,7 +69,7 @@
 /* SettingsWindow.swift */
 "Bottom" = "Bottom";
 
-/* AppDelegate.swift, BrisaTerminalView.swift, SettingsWindow.swift, WindowFeatures.swift */
+/* AppDelegate.swift, FleckTerminalView.swift, SettingsWindow.swift, WindowFeatures.swift */
 "Cancel" = "Cancel";
 
 /* SettingsWindow.swift */
@@ -138,10 +138,10 @@
 /* SettingsWindow.swift */
 "Confirm before pasting multiple lines, sudo or rm" = "Confirm before pasting multiple lines, sudo or rm";
 
-/* BrisaTerminalView.swift, MainMenu.swift, SettingsWindow.swift */
+/* FleckTerminalView.swift, MainMenu.swift, SettingsWindow.swift */
 "Copy" = "Copy";
 
-/* BrisaTerminalView.swift */
+/* FleckTerminalView.swift */
 "Copy Command" = "Copy Command";
 
 /* MainMenu.swift, SettingsWindow.swift */
@@ -150,10 +150,10 @@
 /* MainMenu.swift, SettingsWindow.swift */
 "Copy Last Command Output" = "Copy Last Command Output";
 
-/* BrisaTerminalView.swift */
+/* FleckTerminalView.swift */
 "Copy Link" = "Copy Link";
 
-/* BrisaTerminalView.swift */
+/* FleckTerminalView.swift */
 "Copy Output" = "Copy Output";
 
 /* AppDelegate.swift, SettingsWindow.swift */
@@ -264,16 +264,16 @@
 /* SettingsWindow.swift */
 "Interface language" = "Interface language";
 
-/* BrisaTerminalView.swift */
+/* FleckTerminalView.swift */
 "It contains a deletion with rm." = "It contains a deletion with rm.";
 
-/* BrisaTerminalView.swift */
+/* FleckTerminalView.swift */
 "It contains control characters." = "It contains control characters.";
 
-/* BrisaTerminalView.swift */
+/* FleckTerminalView.swift */
 "It contains sudo." = "It contains sudo.";
 
-/* BrisaTerminalView.swift */
+/* FleckTerminalView.swift */
 "It has %ld lines; each line break can run a command." = "It has %ld lines; each line break can run a command.";
 
 /* MainMenu.swift, SettingsWindow.swift */
@@ -384,10 +384,10 @@
 /* SettingsWindow.swift */
 "Off" = "Off";
 
-/* BrisaTerminalView.swift */
+/* FleckTerminalView.swift */
 "Open Link" = "Open Link";
 
-/* BrisaTerminalView.swift */
+/* FleckTerminalView.swift */
 "Open Path" = "Open Path";
 
 /* SettingsWindow.swift */
@@ -414,10 +414,10 @@
 /* MainMenu.swift, SettingsWindow.swift */
 "Pane on the Right" = "Pane on the Right";
 
-/* BrisaTerminalView.swift, MainMenu.swift, SettingsWindow.swift */
+/* FleckTerminalView.swift, MainMenu.swift, SettingsWindow.swift */
 "Paste" = "Paste";
 
-/* BrisaTerminalView.swift */
+/* FleckTerminalView.swift */
 "Paste this text?" = "Paste this text?";
 
 /* SettingsWindow.swift */
@@ -486,7 +486,7 @@
 /* AppDelegate.swift */
 "Run" = "Run";
 
-/* BrisaTerminalView.swift */
+/* FleckTerminalView.swift */
 "Run Again" = "Run Again";
 
 /* MainMenu.swift, SettingsWindow.swift */
@@ -522,13 +522,13 @@
 /* SettingsWindow.swift */
 "Security" = "Security";
 
-/* BrisaTerminalView.swift, MainMenu.swift, SettingsWindow.swift */
+/* FleckTerminalView.swift, MainMenu.swift, SettingsWindow.swift */
 "Select All" = "Select All";
 
 /* MainMenu.swift, SettingsWindow.swift */
 "Select Last Command Output" = "Select Last Command Output";
 
-/* BrisaTerminalView.swift */
+/* FleckTerminalView.swift */
 "Select Output" = "Select Output";
 
 /* SettingsWindow.swift */
@@ -621,7 +621,7 @@
 /* TerminalWindowController.swift */
 "Tab sidebar width" = "Tab sidebar width";
 
-/* BrisaTerminalView.swift, SettingsWindow.swift */
+/* FleckTerminalView.swift, SettingsWindow.swift */
 "Terminal" = "Terminal";
 
 /* SettingsWindow.swift */
@@ -717,7 +717,7 @@
 /* WindowFeatures.swift */
 "red" = "red";
 
-/* BrisaTerminalView.swift */
+/* FleckTerminalView.swift */
 "session restored" = "session restored";
 
 /* Config.swift */

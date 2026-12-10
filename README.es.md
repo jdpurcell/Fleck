@@ -136,7 +136,7 @@ Requiere Xcode 15 o superior (Swift 5.9).
 
 ```bash
 cd terminal
-BRISA_SKIP_NOTARIZE=1 ./scripts/build-app.sh   # terminal/dist/Fleck.app
+FLECK_SKIP_NOTARIZE=1 ./scripts/build-app.sh   # terminal/dist/Fleck.app
 swift test                                      # pruebas unitarias
 ```
 

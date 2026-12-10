@@ -1,5 +1,5 @@
 import XCTest
-@testable import Brisa
+@testable import Fleck
 
 @MainActor
 final class LocalizationTests: XCTestCase {
@@ -86,7 +86,7 @@ final class LocalizationTests: XCTestCase {
                 zle() { :; }
                 reply=()
                 COLUMNS=80
-                _brisa_history_render '' 0 1
+                _fleck_history_render '' 0 1
                 print -r -- "$PREDISPLAY$POSTDISPLAY"
                 source "$1/zsh/images.zsh"
                 imgcat

@@ -2,18 +2,18 @@ zmodload zsh/datetime
 
 typeset -g FLECK_DIRS_FILE=${FLECK_DIRS_FILE:-${XDG_DATA_HOME:-$HOME/.local/share}/fleck/dirs}
 
-_brisa_dirs_load() {
+_fleck_dirs_load() {
   reply=()
   [[ -r $FLECK_DIRS_FILE ]] && reply=("${(@f)$(<$FLECK_DIRS_FILE)}")
 }
 
-_brisa_record_directory() {
+_fleck_record_directory() {
   emulate -L zsh
   [[ $PWD == $HOME || $PWD == / || $PWD == *[[:cntrl:]]* || $PWD == *'|'* ]] && return
   local -a reply updated fields
   local entry directory
   local -i found=0
-  _brisa_dirs_load
+  _fleck_dirs_load
   for entry in $reply; do
     fields=("${(@s:|:)entry}")
     (( $#fields == 3 )) && [[ $fields[1] == <-> && $fields[2] == <-> ]] || continue
@@ -32,7 +32,7 @@ _brisa_record_directory() {
   print -rl -- $updated >| $temporary && command mv -f $temporary $FLECK_DIRS_FILE
 }
 
-_brisa_jump() {
+_fleck_jump() {
   emulate -L zsh
   setopt extended_glob
   if (( $# == 0 )); then
@@ -48,7 +48,7 @@ _brisa_jump() {
   local entry directory word best=
   local -F best_score=0 score
   local -i age matched
-  _brisa_dirs_load
+  _fleck_dirs_load
   for entry in $reply; do
     fields=("${(@s:|:)entry}")
     (( $#fields == 3 )) && [[ $fields[1] == <-> && $fields[2] == <-> ]] || continue
@@ -77,5 +77,5 @@ _brisa_jump() {
   fi
 }
 
-chpwd_functions+=(_brisa_record_directory)
-(( $+functions[z] || $+aliases[z] || $+commands[z] )) || function z() { _brisa_jump "$@" }
+chpwd_functions+=(_fleck_record_directory)
+(( $+functions[z] || $+aliases[z] || $+commands[z] )) || function z() { _fleck_jump "$@" }

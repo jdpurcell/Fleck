@@ -132,11 +132,11 @@ Settings covers the common options. Everything else lives in `~/.config/fleck/co
 
 ## Build from source
 
-Requires Xcode 15 or later (Swift 5.9). Internal Swift module names and the existing `BRISA_*` build flags are retained for now.
+Requires Xcode 15 or later (Swift 5.9).
 
 ```bash
 cd terminal
-BRISA_SKIP_NOTARIZE=1 ./scripts/build-app.sh   # terminal/dist/Fleck.app
+FLECK_SKIP_NOTARIZE=1 ./scripts/build-app.sh   # terminal/dist/Fleck.app
 swift test                                      # unit tests
 ```
 

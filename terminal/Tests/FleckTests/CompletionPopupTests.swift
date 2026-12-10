@@ -1,6 +1,6 @@
 import AppKit
 import XCTest
-@testable import Brisa
+@testable import Fleck
 
 final class CompletionPopupTests: XCTestCase {
     @MainActor
@@ -22,30 +22,30 @@ final class CompletionPopupTests: XCTestCase {
             .appendingPathComponent("../../Resources/zsh").standardizedFileURL
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 300),
                               styleMask: [.titled], backing: .buffered, defer: false)
-        let terminal = BrisaTerminalView(frame: window.contentView!.bounds)
+        let terminal = FleckTerminalView(frame: window.contentView!.bounds)
         window.contentView = terminal
         XCTAssertTrue(window.makeFirstResponder(terminal))
         terminal.captureTerminalReference()
         terminal.startProcess(executable: "/bin/zsh", args: ["-dfi"], environment: [
             "TERM=xterm-256color", "PATH=/usr/bin:/bin", "LC_ALL=en_US.UTF-8", "ZDOTDIR=\(directory.path)",
-            "BRISA_TEST_ZSH=\(scripts.path)", "BRISA_TEST_DIRECTORY=\(directory.path)",
-            "BRISA_TEST_RESULT=\(result.path)",
+            "FLECK_TEST_ZSH=\(scripts.path)", "FLECK_TEST_DIRECTORY=\(directory.path)",
+            "FLECK_TEST_RESULT=\(result.path)",
         ])
         defer { terminal.dismissCompletions(); terminal.process.terminate() }
         terminal.send(txt: """
         bindkey -e
-        source "$BRISA_TEST_ZSH/vendor/zsh-autosuggestions/zsh-autosuggestions.zsh"
-        source "$BRISA_TEST_ZSH/selection.zsh"
-        source "$BRISA_TEST_ZSH/vendor/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
-        source "$BRISA_TEST_ZSH/markers.zsh"
-        source "$BRISA_TEST_ZSH/../shell/localization.zsh"
-        source "$BRISA_TEST_ZSH/completion.zsh"
-        source "$BRISA_TEST_ZSH/completion-popup.zsh"
-        _brisa_test_descriptions() { local -a values=(alpha beta alpine) descriptions=('alpha -- First 50%; value' 'beta -- Second' 'alpine -- Mountain'); compadd -ld descriptions -- "${values[@]}"; }
-        compdef _brisa_test_descriptions fleck-test
-        PS1='> '; PS2='CONT> '; _brisa_marker_precmd; _zsh_autosuggest_start
-        capture() { print -rn -- "$BUFFER" > "$BRISA_TEST_RESULT"; }; zle -N capture; bindkey '^]' capture
-        cd "$BRISA_TEST_DIRECTORY"; print -rn ready > "$BRISA_TEST_RESULT"
+        source "$FLECK_TEST_ZSH/vendor/zsh-autosuggestions/zsh-autosuggestions.zsh"
+        source "$FLECK_TEST_ZSH/selection.zsh"
+        source "$FLECK_TEST_ZSH/vendor/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+        source "$FLECK_TEST_ZSH/markers.zsh"
+        source "$FLECK_TEST_ZSH/../shell/localization.zsh"
+        source "$FLECK_TEST_ZSH/completion.zsh"
+        source "$FLECK_TEST_ZSH/completion-popup.zsh"
+        _fleck_test_descriptions() { local -a values=(alpha beta alpine) descriptions=('alpha -- First 50%; value' 'beta -- Second' 'alpine -- Mountain'); compadd -ld descriptions -- "${values[@]}"; }
+        compdef _fleck_test_descriptions fleck-test
+        PS1='> '; PS2='CONT> '; _fleck_marker_precmd; _zsh_autosuggest_start
+        capture() { print -rn -- "$BUFFER" > "$FLECK_TEST_RESULT"; }; zle -N capture; bindkey '^]' capture
+        cd "$FLECK_TEST_DIRECTORY"; print -rn ready > "$FLECK_TEST_RESULT"
 
         """)
         func waitUntil(_ condition: () -> Bool) -> Bool {
@@ -320,7 +320,7 @@ final class CompletionPopupTests: XCTestCase {
         terminal.dismissCompletions()
         let ghostState = directory.appendingPathComponent("ghost")
         terminal.send(txt: """
-        \u{3}zmodload zsh/parameter; print -s -- 'cd docs/'; _brisa_test_ghost() { print -rl -- "$POSTDISPLAY" "${region_highlight[@]}" > "$BRISA_TEST_DIRECTORY/ghost"; }; zle -N _brisa_test_ghost; bindkey '^Xg' _brisa_test_ghost; print -rn ready > "$BRISA_TEST_RESULT"
+        \u{3}zmodload zsh/parameter; print -s -- 'cd docs/'; _fleck_test_ghost() { print -rl -- "$POSTDISPLAY" "${region_highlight[@]}" > "$FLECK_TEST_DIRECTORY/ghost"; }; zle -N _fleck_test_ghost; bindkey '^Xg' _fleck_test_ghost; print -rn ready > "$FLECK_TEST_RESULT"
 
         """)
         XCTAssertTrue(waitUntil { buffer() == "ready" })

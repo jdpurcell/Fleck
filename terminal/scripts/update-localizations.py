@@ -10,7 +10,7 @@ import sys
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--check", action="store_true", help="Check resources without rewriting the English tables")
 args = parser.parse_args()
-source = Path(__file__).resolve().parents[1] / "Sources/Brisa"
+source = Path(__file__).resolve().parents[1] / "Sources/Fleck"
 resources = source / "Resources"
 quoted = r'"((?:\\.|[^"\\])*)"'
 calls = re.compile(r'\blocalized\(\s*' + quoted)

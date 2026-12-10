@@ -3,10 +3,10 @@ set -euo pipefail
 
 project_root=${0:A:h:h}
 app=$project_root/dist/Fleck.app
-notary_profile=${BRISA_NOTARY_PROFILE:-fleck}
+notary_profile=${FLECK_NOTARY_PROFILE:-fleck}
 
 cd $project_root
-if [[ ${BRISA_SKIP_BUILD:-0} != 1 ]]; then
+if [[ ${FLECK_SKIP_BUILD:-0} != 1 ]]; then
   ./scripts/build-app.sh
 fi
 
@@ -27,7 +27,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-layout=${BRISA_DMG_LAYOUT:-finder}
+layout=${FLECK_DMG_LAYOUT:-finder}
 case $layout in
   finder|auto|plain) ;;
   *) echo "unknown DMG layout: $layout" >&2; exit 1 ;;
@@ -132,7 +132,7 @@ if [[ $layout == plain ]]; then
   hdiutil create -volname $volume -srcfolder $staging -fs HFS+ -format UDZO -ov $dmg >/dev/null
 fi
 
-if [[ ${BRISA_SKIP_NOTARIZE:-0} == 1 ]]; then
+if [[ ${FLECK_SKIP_NOTARIZE:-0} == 1 ]]; then
   echo "Not signed or notarized: $dmg"
   exit 0
 fi

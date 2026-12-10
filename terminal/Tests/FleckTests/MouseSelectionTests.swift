@@ -1,6 +1,6 @@
 import AppKit
 import XCTest
-@testable import Brisa
+@testable import Fleck
 
 final class MouseSelectionTests: XCTestCase {
     @MainActor
@@ -16,25 +16,25 @@ final class MouseSelectionTests: XCTestCase {
             .appendingPathComponent("../../Resources/zsh").standardizedFileURL
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 240),
                               styleMask: [.titled], backing: .buffered, defer: false)
-        let terminal = BrisaTerminalView(frame: window.contentView!.bounds)
+        let terminal = FleckTerminalView(frame: window.contentView!.bounds)
         window.contentView = terminal
         XCTAssertTrue(window.makeFirstResponder(terminal))
         terminal.captureTerminalReference()
         terminal.startProcess(executable: "/bin/zsh", args: ["-dfi"], environment: [
             "TERM=xterm-256color", "PATH=/usr/bin:/bin", "LC_ALL=en_US.UTF-8",
-            "BRISA_TEST_ZSH=\(scripts.path)", "BRISA_TEST_RESULT=\(result.path)",
-            "BRISA_TEST_REFRESH=\(refresh.path)", "BRISA_TEST_TRIGGER=\(trigger.path)",
+            "FLECK_TEST_ZSH=\(scripts.path)", "FLECK_TEST_RESULT=\(result.path)",
+            "FLECK_TEST_REFRESH=\(refresh.path)", "FLECK_TEST_TRIGGER=\(trigger.path)",
         ])
         defer { terminal.process.terminate() }
         terminal.send(txt: """
         bindkey -e
-        source "$BRISA_TEST_ZSH/vendor/zsh-autosuggestions/zsh-autosuggestions.zsh"
+        source "$FLECK_TEST_ZSH/vendor/zsh-autosuggestions/zsh-autosuggestions.zsh"
         ZSH_AUTOSUGGEST_IGNORE_WIDGETS+=('_warp_original_*')
-        source "$BRISA_TEST_ZSH/selection.zsh"
-        source "$BRISA_TEST_ZSH/vendor/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
-        source "$BRISA_TEST_ZSH/markers.zsh"
-        PS1='> '; PS2='CONT> '; _brisa_marker_precmd; _zsh_autosuggest_start
-        capture() { print -rn -- "$BUFFER" > "$BRISA_TEST_RESULT"; }; zle -N capture; bindkey '^]' capture
+        source "$FLECK_TEST_ZSH/selection.zsh"
+        source "$FLECK_TEST_ZSH/vendor/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+        source "$FLECK_TEST_ZSH/markers.zsh"
+        PS1='> '; PS2='CONT> '; _fleck_marker_precmd; _zsh_autosuggest_start
+        capture() { print -rn -- "$BUFFER" > "$FLECK_TEST_RESULT"; }; zle -N capture; bindkey '^]' capture
 
         """)
         func waitUntil(_ condition: () -> Bool) -> Bool {
@@ -504,7 +504,7 @@ final class MouseSelectionTests: XCTestCase {
         // Run the actual Git-refresh callback after a selection has been restored.
         terminal.send(txt: "\u{3}")
         terminal.send(txt: """
-        source "$BRISA_TEST_ZSH/../shell/localization.zsh"; source "$BRISA_TEST_ZSH/prompt.zsh"; _brisa_git_close; _brisa_git_start() { :; }; _brisa_prompt_build() { :; }; functions[_brisa_test_git_ready]=$functions[_brisa_git_ready]; _brisa_git_ready() { _brisa_test_git_ready "$@"; print -rn ready > "$BRISA_TEST_REFRESH"; }; PS1='> '; _brisa_marker_precmd; exec {_brisa_git_fd}< <(for i in {1..250}; do [[ -e "$BRISA_TEST_TRIGGER" ]] && break; sleep 0.02; done; print -r -- '## main'); zle -F $_brisa_git_fd _brisa_git_ready
+        source "$FLECK_TEST_ZSH/../shell/localization.zsh"; source "$FLECK_TEST_ZSH/prompt.zsh"; _fleck_git_close; _fleck_git_start() { :; }; _fleck_prompt_build() { :; }; functions[_fleck_test_git_ready]=$functions[_fleck_git_ready]; _fleck_git_ready() { _fleck_test_git_ready "$@"; print -rn ready > "$FLECK_TEST_REFRESH"; }; PS1='> '; _fleck_marker_precmd; exec {_fleck_git_fd}< <(for i in {1..250}; do [[ -e "$FLECK_TEST_TRIGGER" ]] && break; sleep 0.02; done; print -r -- '## main'); zle -F $_fleck_git_fd _fleck_git_ready
 
         """)
         terminal.send(txt: "echo abc\u{1d}")
@@ -562,7 +562,7 @@ final class MouseSelectionTests: XCTestCase {
     func testClearingShellSelectionReturnsSuccess() throws {
         let script = """
         source "$1"
-        _brisa_read_distance() { REPLY=0; }
+        _fleck_read_distance() { REPLY=0; }
         for BUFFER in 'cd abc' $'cd\\nabc' $'cd\\tabc' ''; do
           CURSOR=$#BUFFER
           original_cursor=$CURSOR
@@ -576,7 +576,7 @@ final class MouseSelectionTests: XCTestCase {
             .appendingPathComponent("../../Resources/zsh/selection.zsh").standardizedFileURL
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        process.arguments = ["-f", "-c", script, "brisa-test", selection.path]
+        process.arguments = ["-f", "-c", script, "fleck-test", selection.path]
         try process.run()
         process.waitUntilExit()
         XCTAssertEqual(process.terminationStatus, 0)
@@ -589,12 +589,12 @@ final class MouseSelectionTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: input) }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 400),
                               styleMask: [.titled], backing: .buffered, defer: false)
-        let terminal = BrisaTerminalView(frame: window.contentView!.bounds)
+        let terminal = FleckTerminalView(frame: window.contentView!.bounds)
         window.contentView = terminal
         terminal.captureTerminalReference()
         terminal.startProcess(
             executable: "/bin/sh",
-            args: ["-c", "stty raw -echo; printf '\\033[2J\\033[H\\033[?25hold output\\r\\n> \\033]7770;prompt\\007cd ~/Documents/GitHub/Shell'; cat > \"$1\"", "brisa-test", input.path]
+            args: ["-c", "stty raw -echo; printf '\\033[2J\\033[H\\033[?25hold output\\r\\n> \\033]7770;prompt\\007cd ~/Documents/GitHub/Shell'; cat > \"$1\"", "fleck-test", input.path]
         )
         defer { terminal.process.terminate() }
 

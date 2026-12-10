@@ -529,7 +529,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             layout: .pane(directory: nil),
             asTabOf: controller,
             frame: nil,
-            initialCommand: "ssh " + BrisaTerminalView.shellQuoted(host)
+            initialCommand: "ssh " + FleckTerminalView.shellQuoted(host)
         )
     }
 

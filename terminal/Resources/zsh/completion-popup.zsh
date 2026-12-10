@@ -1,6 +1,6 @@
 # Capture zsh's completion candidates for the native popup. Apply a chosen
 # candidate through the same completion engine rather than editing shell text.
-_brisa_popup_encode() {
+_fleck_popup_encode() {
   REPLY=${1//\%/%25}
   REPLY=${REPLY//;/%3B}
   REPLY=${REPLY//$'\e'/%1B}
@@ -12,8 +12,8 @@ _brisa_popup_encode() {
   REPLY=${REPLY//$'\u009c'/%C2%9C}
 }
 
-_brisa_popup_compadd() {
-  local -a hits _brisa_popup_display_values display apre hpre asuf hsuf raw files dirs base matchers array_output ignored
+_fleck_popup_compadd() {
+  local -a hits _fleck_popup_display_values display apre hpre asuf hsuf raw files dirs base matchers array_output ignored
   zparseopts -E P:=apre p:=hpre S:=asuf s:=hsuf Q=raw f=files /=dirs W:=base M+:=matchers \
     A:=array_output O:=array_output D:=array_output d:=display l=ignored 2>/dev/null
   # Array-only calls are completion helpers, not candidates offered to the user.
@@ -24,12 +24,12 @@ _brisa_popup_compadd() {
   if (( $#display )); then
     if [[ $display[2] == \(*\) ]]; then
       local literal=${display[2][2,-2]}
-      _brisa_popup_display_values=("${(@Q)${(z)literal}}")
+      _fleck_popup_display_values=("${(@Q)${(z)literal}}")
     else
-      _brisa_popup_display_values=("${(@P)display[2]}")
+      _fleck_popup_display_values=("${(@P)display[2]}")
     fi
   fi
-  builtin compadd -A hits -D _brisa_popup_display_values "$@"
+  builtin compadd -A hits -D _fleck_popup_display_values "$@"
   local result=$?
   (( $#hits )) || return $result
   local hit key label directory is_directory kind detail REPLY
@@ -37,16 +37,16 @@ _brisa_popup_compadd() {
   for hit in "$hits[@]"; do
     (( hit_index++ ))
     key=$IPREFIX${apre[2]}${hpre[2]}$hit${hsuf[2]}$ISUFFIX
-    if [[ $_brisa_popup_mode == apply ]]; then
-      if [[ $key == $_brisa_popup_choice ]]; then
+    if [[ $_fleck_popup_mode == apply ]]; then
+      if [[ $key == $_fleck_popup_choice ]]; then
         builtin compadd "${apre[@]}" "${hpre[@]}" "${asuf[@]}" "${hsuf[@]}" \
           "${raw[@]}" "${files[@]}" "${dirs[@]}" "${base[@]}" "${matchers[@]}" -- "$hit"
         return $?
       fi
       continue
     fi
-    (( ${_brisa_popup_keys[(Ie)$key]} )) && continue
-    (( $#_brisa_popup_keys < 200 )) || break
+    (( ${_fleck_popup_keys[(Ie)$key]} )) && continue
+    (( $#_fleck_popup_keys < 200 )) || break
     label=${(Q)key}
     is_directory=0
     if [[ $curtag == *directories* ]] || (( $#files || $#dirs )); then
@@ -70,28 +70,28 @@ _brisa_popup_compadd() {
       kind=c
     fi
     detail=
-    if [[ $kind == (c|o) && $_brisa_popup_display_values[hit_index] == *' -- '* ]]; then
-      detail=${_brisa_popup_display_values[hit_index]#* -- }
+    if [[ $kind == (c|o) && $_fleck_popup_display_values[hit_index] == *' -- '* ]]; then
+      detail=${_fleck_popup_display_values[hit_index]#* -- }
     fi
-    _brisa_popup_keys+=("$key")
-    _brisa_popup_labels+=("$label")
-    _brisa_popup_kinds+=("$kind")
-    _brisa_popup_details+=("$detail")
+    _fleck_popup_keys+=("$key")
+    _fleck_popup_labels+=("$label")
+    _fleck_popup_kinds+=("$kind")
+    _fleck_popup_details+=("$detail")
   done
-  if [[ $_brisa_popup_mode == tab || $_brisa_popup_mode == refine ]]; then
+  if [[ $_fleck_popup_mode == tab || $_fleck_popup_mode == refine ]]; then
     # Add matches normally so zsh retains its matching passes and common prefix.
     builtin compadd "$@"
     return $?
   fi
-  [[ $_brisa_popup_mode == apply ]] && return 1
+  [[ $_fleck_popup_mode == apply ]] && return 1
   return $result
 }
 
-_brisa_popup_comppost() {
-  if [[ $_brisa_popup_mode == capture || $_brisa_popup_mode == refine ]]; then
+_fleck_popup_comppost() {
+  if [[ $_fleck_popup_mode == capture || $_fleck_popup_mode == refine ]]; then
     compstate[insert]=
     compstate[list]=
-  elif [[ $_brisa_popup_mode == apply ]]; then
+  elif [[ $_fleck_popup_mode == apply ]]; then
     compstate[insert]=1
     compstate[list]=
   elif (( compstate[nmatches] > 1 )); then
@@ -99,19 +99,19 @@ _brisa_popup_comppost() {
   fi
 }
 
-_brisa_popup_run() {
+_fleck_popup_run() {
   local saved_compadd= result
   (( $+functions[compadd] )) && saved_compadd=$functions[compadd]
-  functions[compadd]=$functions[_brisa_popup_compadd]
+  functions[compadd]=$functions[_fleck_popup_compadd]
   {
     setopt localoptions nolistbeep
-    [[ $_brisa_popup_mode == tab ]] || setopt nobeep
+    [[ $_fleck_popup_mode == tab ]] || setopt nobeep
     local -a comppostfuncs
-    comppostfuncs=(_brisa_popup_comppost)
-    if [[ $_brisa_popup_mode == tab ]]; then
-      zle _brisa_popup_tab_complete
+    comppostfuncs=(_fleck_popup_comppost)
+    if [[ $_fleck_popup_mode == tab ]]; then
+      zle _fleck_popup_tab_complete
     else
-      zle _brisa_popup_complete
+      zle _fleck_popup_complete
     fi
     result=$?
   } always {
@@ -124,27 +124,27 @@ _brisa_popup_run() {
   return $result
 }
 
-_brisa_popup_request() {
+_fleck_popup_request() {
   emulate -L zsh
   local REPLY
-  _brisa_read_distance
-  typeset -g _brisa_popup_id=$REPLY
-  _brisa_read_distance
-  local _brisa_popup_mode=capture _brisa_popup_is_refresh=0 _brisa_popup_context_valid=1
+  _fleck_read_distance
+  typeset -g _fleck_popup_id=$REPLY
+  _fleck_read_distance
+  local _fleck_popup_mode=capture _fleck_popup_is_refresh=0 _fleck_popup_context_valid=1
   case $REPLY in
-    1) _brisa_popup_mode=tab ;;
-    2) _brisa_popup_is_refresh=1 ;;
-    3) _brisa_popup_is_refresh=1; _brisa_popup_mode=refine ;;
+    1) _fleck_popup_mode=tab ;;
+    2) _fleck_popup_is_refresh=1 ;;
+    3) _fleck_popup_is_refresh=1; _fleck_popup_mode=refine ;;
   esac
-  typeset -g _brisa_popup_buffer=$BUFFER _brisa_popup_cursor=$CURSOR
-  typeset -ga _brisa_popup_keys=() _brisa_popup_labels=() _brisa_popup_kinds=() _brisa_popup_details=()
+  typeset -g _fleck_popup_buffer=$BUFFER _fleck_popup_cursor=$CURSOR
+  typeset -ga _fleck_popup_keys=() _fleck_popup_labels=() _fleck_popup_kinds=() _fleck_popup_details=()
   local saved_postdisplay=$POSTDISPLAY saved_mark=$MARK saved_region=$REGION_ACTIVE
   local saved_suggestion=$BUFFER$POSTDISPLAY
   {
-    _brisa_popup_run
+    _fleck_popup_run
   } always {
-    if [[ $_brisa_popup_mode != tab ]]; then
-      BUFFER=$_brisa_popup_buffer CURSOR=$_brisa_popup_cursor
+    if [[ $_fleck_popup_mode != tab ]]; then
+      BUFFER=$_fleck_popup_buffer CURSOR=$_fleck_popup_cursor
       POSTDISPLAY=$saved_postdisplay MARK=$saved_mark REGION_ACTIVE=$saved_region
     else
       if [[ $saved_suggestion == "$BUFFER"* ]]; then
@@ -153,7 +153,7 @@ _brisa_popup_request() {
         POSTDISPLAY=
       fi
       # Later popup insertion must refer to zsh's newly completed common prefix.
-      _brisa_popup_buffer=$BUFFER _brisa_popup_cursor=$CURSOR
+      _fleck_popup_buffer=$BUFFER _fleck_popup_cursor=$CURSOR
     fi
   }
   if [[ -n $POSTDISPLAY && $+widgets[autosuggest-suggest] == 1 ]]; then
@@ -163,68 +163,68 @@ _brisa_popup_request() {
   fi
   # Publish candidates after zsh has drawn any newly inserted common prefix.
   zle -R
-  if (( ! _brisa_popup_context_valid )); then
-    builtin printf '\e]7770;completion-cancel;%s\a' "$_brisa_popup_id"
+  if (( ! _fleck_popup_context_valid )); then
+    builtin printf '\e]7770;completion-cancel;%s\a' "$_fleck_popup_id"
     return 0
   fi
-  builtin printf '\e]7770;completion-begin;%s\a' "$_brisa_popup_id"
+  builtin printf '\e]7770;completion-begin;%s\a' "$_fleck_popup_id"
   local index label
-  for (( index = 1; index <= $#_brisa_popup_keys; index++ )); do
-    _brisa_popup_encode "$_brisa_popup_labels[index]"
+  for (( index = 1; index <= $#_fleck_popup_keys; index++ )); do
+    _fleck_popup_encode "$_fleck_popup_labels[index]"
     label=$REPLY
-    _brisa_popup_encode "$_brisa_popup_details[index]"
-    builtin printf '\e]7770;completion-item;%s;%s;%s;%s;%s\a' "$_brisa_popup_id" "$index" "$_brisa_popup_kinds[index]" "$label" "$REPLY"
+    _fleck_popup_encode "$_fleck_popup_details[index]"
+    builtin printf '\e]7770;completion-item;%s;%s;%s;%s;%s\a' "$_fleck_popup_id" "$index" "$_fleck_popup_kinds[index]" "$label" "$REPLY"
   done
-  builtin printf '\e]7770;completion-end;%s\a' "$_brisa_popup_id"
+  builtin printf '\e]7770;completion-end;%s\a' "$_fleck_popup_id"
   return 0
 }
 
-_brisa_popup_apply() {
+_fleck_popup_apply() {
   emulate -L zsh
   local REPLY id index
-  _brisa_read_distance
+  _fleck_read_distance
   id=$REPLY
-  _brisa_read_distance
+  _fleck_read_distance
   index=$REPLY
-  [[ $id == ${_brisa_popup_id-} && $BUFFER == $_brisa_popup_buffer && $CURSOR == $_brisa_popup_cursor ]] || return 0
-  (( index >= 1 && index <= $#_brisa_popup_keys )) || return 0
-  local _brisa_popup_mode=apply _brisa_popup_choice=$_brisa_popup_keys[index]
+  [[ $id == ${_fleck_popup_id-} && $BUFFER == $_fleck_popup_buffer && $CURSOR == $_fleck_popup_cursor ]] || return 0
+  (( index >= 1 && index <= $#_fleck_popup_keys )) || return 0
+  local _fleck_popup_mode=apply _fleck_popup_choice=$_fleck_popup_keys[index]
   POSTDISPLAY=
   REGION_ACTIVE=0
-  _brisa_popup_run
+  _fleck_popup_run
   return 0
 }
 
-_brisa_popup_generate() {
+_fleck_popup_generate() {
   local -a preceding_words
   (( CURRENT > 1 )) && preceding_words=("${words[@]:0:$(( CURRENT - 1 ))}")
   local context="$CURRENT:${(j: :)${(@qqq)preceding_words}}"
-  if (( ${_brisa_popup_is_refresh:-0} )); then
-    if [[ $context != ${_brisa_popup_context-} ]]; then
-      _brisa_popup_context_valid=0
+  if (( ${_fleck_popup_is_refresh:-0} )); then
+    if [[ $context != ${_fleck_popup_context-} ]]; then
+      _fleck_popup_context_valid=0
       compstate[insert]=
       compstate[list]=
       return 1
     fi
-  elif [[ $_brisa_popup_mode != apply ]]; then
-    typeset -g _brisa_popup_context=$context
+  elif [[ $_fleck_popup_mode != apply ]]; then
+    typeset -g _fleck_popup_context=$context
   fi
   # Every request needs fresh candidates, including after dismissing a popup.
   compstate[old_list]=
   compstate[old_insert]=
-  [[ $_brisa_popup_mode == tab ]] && compstate[insert]=unambiguous
+  [[ $_fleck_popup_mode == tab ]] && compstate[insert]=unambiguous
   _main_complete "$@"
 }
 
-zle -C _brisa_popup_complete .complete-word _brisa_popup_generate
-zle -C _brisa_popup_tab_complete .expand-or-complete _brisa_popup_generate
-zle -N _brisa_popup_request
-zle -N _brisa_popup_apply
-bindkey '^[[7777~' _brisa_popup_request
-bindkey '^[[7778~' _brisa_popup_apply
+zle -C _fleck_popup_complete .complete-word _fleck_popup_generate
+zle -C _fleck_popup_tab_complete .expand-or-complete _fleck_popup_generate
+zle -N _fleck_popup_request
+zle -N _fleck_popup_apply
+bindkey '^[[7777~' _fleck_popup_request
+bindkey '^[[7778~' _fleck_popup_apply
 
-_brisa_terminal_completions() {
+_fleck_terminal_completions() {
   zle list-choices -f nolast
 }
-zle -N _brisa_terminal_completions
-bindkey '^[[7779~' _brisa_terminal_completions
+zle -N _fleck_terminal_completions
+bindkey '^[[7779~' _fleck_terminal_completions

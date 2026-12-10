@@ -11,8 +11,8 @@ codesign --force --sign "$APPLE_DEVID_APP_CERT_NAME" --options runtime --timesta
 codesign --verify --strict $app
 team_id=$(codesign -dv --verbose=2 $app 2>&1 | sed -n 's/^TeamIdentifier=//p')
 
-if [[ -n ${BRISA_NOTARY_PROFILE:-} ]]; then
-  notary_args=(--keychain-profile "$BRISA_NOTARY_PROFILE")
+if [[ -n ${FLECK_NOTARY_PROFILE:-} ]]; then
+  notary_args=(--keychain-profile "$FLECK_NOTARY_PROFILE")
 else
   : "${APPLE_ID_USER:?Apple ID is required}"
   : "${APPLE_ID_PASS:?Apple app-specific password is required}"
@@ -37,7 +37,7 @@ xcrun stapler staple $app
 xcrun stapler validate $app
 rm -f $archive
 
-BRISA_SKIP_BUILD=1 BRISA_SKIP_NOTARIZE=1 BRISA_DMG_LAYOUT=auto ./scripts/build-dmg.sh
+FLECK_SKIP_BUILD=1 FLECK_SKIP_NOTARIZE=1 FLECK_DMG_LAYOUT=auto ./scripts/build-dmg.sh
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' $app/Contents/Info.plist)
 dmg=dist/Fleck-$version.dmg
 codesign --force --sign "$APPLE_DEVID_APP_CERT_NAME" --timestamp $dmg

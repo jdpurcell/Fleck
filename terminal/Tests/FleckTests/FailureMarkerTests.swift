@@ -1,6 +1,6 @@
 import AppKit
 import XCTest
-@testable import Brisa
+@testable import Fleck
 
 final class FailureMarkerTests: XCTestCase {
     @MainActor

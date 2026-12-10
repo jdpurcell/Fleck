@@ -1,6 +1,6 @@
 import AppKit
 import XCTest
-@testable import Brisa
+@testable import Fleck
 
 @MainActor
 final class MouseSelectionStateTests: XCTestCase {
@@ -11,7 +11,7 @@ final class MouseSelectionStateTests: XCTestCase {
         let regionIsActive: Bool
     }
 
-    private var terminal: BrisaTerminalView!
+    private var terminal: FleckTerminalView!
     private var window: NSWindow!
     private var stateFile: URL!
 
@@ -23,27 +23,27 @@ final class MouseSelectionStateTests: XCTestCase {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 260),
                           styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        terminal = BrisaTerminalView(frame: window.contentView!.bounds)
+        terminal = FleckTerminalView(frame: window.contentView!.bounds)
         window.contentView = terminal
         XCTAssertTrue(window.makeFirstResponder(terminal))
         terminal.captureTerminalReference()
         terminal.startProcess(executable: "/bin/zsh", args: ["-dfi"], environment: [
             "TERM=xterm-256color", "PATH=/usr/bin:/bin", "LC_ALL=en_US.UTF-8",
-            "BRISA_TEST_ZSH=\(scripts.path)", "BRISA_TEST_STATE=\(stateFile.path)",
+            "FLECK_TEST_ZSH=\(scripts.path)", "FLECK_TEST_STATE=\(stateFile.path)",
         ])
         terminal.send(txt: """
         bindkey -e
-        source "$BRISA_TEST_ZSH/vendor/zsh-autosuggestions/zsh-autosuggestions.zsh"
+        source "$FLECK_TEST_ZSH/vendor/zsh-autosuggestions/zsh-autosuggestions.zsh"
         ZSH_AUTOSUGGEST_IGNORE_WIDGETS+=('_warp_original_*')
-        source "$BRISA_TEST_ZSH/selection.zsh"
-        source "$BRISA_TEST_ZSH/vendor/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
-        source "$BRISA_TEST_ZSH/markers.zsh"
-        orig-test-editor-state() { builtin printf '%s\\0%s\\0%s\\0%s\\0' "$BUFFER" "$CURSOR" "$MARK" "$REGION_ACTIVE" > "$BRISA_TEST_STATE"; }
+        source "$FLECK_TEST_ZSH/selection.zsh"
+        source "$FLECK_TEST_ZSH/vendor/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+        source "$FLECK_TEST_ZSH/markers.zsh"
+        orig-test-editor-state() { builtin printf '%s\\0%s\\0%s\\0%s\\0' "$BUFFER" "$CURSOR" "$MARK" "$REGION_ACTIVE" > "$FLECK_TEST_STATE"; }
         autoload -Uz add-zle-hook-widget
         add-zle-hook-widget line-pre-redraw orig-test-editor-state
         _test_redraw() { zle reset-prompt; }; zle -N _test_redraw; bindkey '^[[7798~' _test_redraw
         _test_edit() { BUFFER+='!'; }; zle -N _test_edit; bindkey '^[[7797~' _test_edit
-        PS1='> '; PS2='CONT> '; _brisa_marker_precmd; _zsh_autosuggest_start
+        PS1='> '; PS2='CONT> '; _fleck_marker_precmd; _zsh_autosuggest_start
 
         """)
         XCTAssertTrue(waitUntil { self.terminal.isAtPrompt && self.terminal.terminalStateSnapshot().bracketedPasteMode })

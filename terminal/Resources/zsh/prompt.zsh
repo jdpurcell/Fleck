@@ -1,18 +1,18 @@
 zmodload zsh/datetime
 
-typeset -g _brisa_command_started=
-typeset -g _brisa_git_fd=
-typeset -g _brisa_git_directory=
-typeset -g _brisa_git_branch=
-typeset -g _brisa_git_marks=
-typeset -g _brisa_duration=
-typeset -gi BRISA_SLOW_COMMAND_SECONDS=${BRISA_SLOW_COMMAND_SECONDS:-2}
+typeset -g _fleck_command_started=
+typeset -g _fleck_git_fd=
+typeset -g _fleck_git_directory=
+typeset -g _fleck_git_branch=
+typeset -g _fleck_git_marks=
+typeset -g _fleck_duration=
+typeset -gi FLECK_SLOW_COMMAND_SECONDS=${FLECK_SLOW_COMMAND_SECONDS:-2}
 
-_brisa_git_parse() {
+_fleck_git_parse() {
   emulate -L zsh
   setopt extended_glob
-  _brisa_git_branch=
-  _brisa_git_marks=
+  _fleck_git_branch=
+  _fleck_git_marks=
 
   local -a status_lines
   status_lines=("${(@f)1}")
@@ -26,7 +26,7 @@ _brisa_git_parse() {
     _fleck_message 'detached HEAD'
     branch=$REPLY
   fi
-  _brisa_git_branch=$branch
+  _fleck_git_branch=$branch
 
   local staged= modified= untracked= entry
   for entry in "${(@)status_lines[2,-1]}"; do
@@ -45,42 +45,42 @@ _brisa_git_parse() {
   [[ -n $staged ]] && marks+=" %F{blue}+%f"
   [[ -n $modified ]] && marks+=" %F{yellow}●%f"
   [[ -n $untracked ]] && marks+=" %F{8}?%f"
-  _brisa_git_marks=$marks
+  _fleck_git_marks=$marks
 }
 
-_brisa_git_close() {
+_fleck_git_close() {
   emulate -L zsh
-  [[ -n $_brisa_git_fd ]] || return
-  zle -F $_brisa_git_fd 2>/dev/null
-  exec {_brisa_git_fd}<&-
-  _brisa_git_fd=
+  [[ -n $_fleck_git_fd ]] || return
+  zle -F $_fleck_git_fd 2>/dev/null
+  exec {_fleck_git_fd}<&-
+  _fleck_git_fd=
 }
 
-_brisa_git_ready() {
+_fleck_git_ready() {
   emulate -L zsh
   local descriptor=$1 output=
   zle -F $descriptor 2>/dev/null
   IFS= read -r -d '' -u $descriptor output
   exec {descriptor}<&-
-  [[ $descriptor == $_brisa_git_fd ]] && _brisa_git_fd=
-  _brisa_git_parse "$output"
-  _brisa_prompt_build
+  [[ $descriptor == $_fleck_git_fd ]] && _fleck_git_fd=
+  _fleck_git_parse "$output"
+  _fleck_prompt_build
   zle && zle reset-prompt -f nolast
 }
 
-_brisa_git_start() {
+_fleck_git_start() {
   emulate -L zsh
-  _brisa_git_close
-  if [[ $_brisa_git_directory != $PWD ]]; then
-    _brisa_git_branch=
-    _brisa_git_marks=
-    _brisa_git_directory=$PWD
+  _fleck_git_close
+  if [[ $_fleck_git_directory != $PWD ]]; then
+    _fleck_git_branch=
+    _fleck_git_marks=
+    _fleck_git_directory=$PWD
   fi
-  exec {_brisa_git_fd}< <(GIT_OPTIONAL_LOCKS=0 command git status --porcelain=v1 --branch 2>/dev/null)
-  zle -F $_brisa_git_fd _brisa_git_ready
+  exec {_fleck_git_fd}< <(GIT_OPTIONAL_LOCKS=0 command git status --porcelain=v1 --branch 2>/dev/null)
+  zle -F $_fleck_git_fd _fleck_git_ready
 }
 
-_brisa_prompt_build() {
+_fleck_prompt_build() {
   emulate -L zsh
   local location=${(%):-%~}
   local parent=
@@ -90,41 +90,41 @@ _brisa_prompt_build() {
     [[ $parent == / ]] || parent+=/
     folder=${location:t}
   fi
-  psvar=("$parent" "$folder" "$_brisa_git_branch" "$_brisa_duration")
+  psvar=("$parent" "$folder" "$_fleck_git_branch" "$_fleck_duration")
 
   local divider=" %F{8}│%f "
   local newline=$'\n'
   local marker_start=$'%{\e]133;A\a%}'
   local marker_end=$'%{\e]133;B\a\e]7770;prompt\a%}'
   PROMPT="${marker_start}%F{8}╭%f %F{8}%1v%f%B%F{cyan}%2v%f%b"
-  [[ -n $_brisa_git_branch ]] && PROMPT+="${divider}%F{green}%3v%f${_brisa_git_marks}"
-  [[ -n $_brisa_duration ]] && PROMPT+="${divider}%F{8}%4v%f"
+  [[ -n $_fleck_git_branch ]] && PROMPT+="${divider}%F{green}%3v%f${_fleck_git_marks}"
+  [[ -n $_fleck_duration ]] && PROMPT+="${divider}%F{8}%4v%f"
   PROMPT+="${newline}%F{8}╰%f %B%(?.%F{green}.%F{red})❯%f%b ${marker_end}"
   RPROMPT=
 }
 
-_brisa_prompt_preexec() {
-  _brisa_command_started=$EPOCHREALTIME
+_fleck_prompt_preexec() {
+  _fleck_command_started=$EPOCHREALTIME
 }
 
-_brisa_prompt_precmd() {
+_fleck_prompt_precmd() {
   emulate -L zsh
-  _brisa_duration=
-  if [[ -n $_brisa_command_started ]]; then
-    local -i elapsed=$(( EPOCHREALTIME - _brisa_command_started ))
+  _fleck_duration=
+  if [[ -n $_fleck_command_started ]]; then
+    local -i elapsed=$(( EPOCHREALTIME - _fleck_command_started ))
     if (( elapsed >= 3600 )); then
-      _brisa_duration="$(( elapsed / 3600 ))h$(( elapsed % 3600 / 60 ))m"
+      _fleck_duration="$(( elapsed / 3600 ))h$(( elapsed % 3600 / 60 ))m"
     elif (( elapsed >= 60 )); then
-      _brisa_duration="$(( elapsed / 60 ))m$(( elapsed % 60 ))s"
-    elif (( elapsed >= BRISA_SLOW_COMMAND_SECONDS )); then
-      _brisa_duration="${elapsed}s"
+      _fleck_duration="$(( elapsed / 60 ))m$(( elapsed % 60 ))s"
+    elif (( elapsed >= FLECK_SLOW_COMMAND_SECONDS )); then
+      _fleck_duration="${elapsed}s"
     fi
   fi
-  _brisa_command_started=
-  _brisa_git_start
-  _brisa_prompt_build
+  _fleck_command_started=
+  _fleck_git_start
+  _fleck_prompt_build
 }
 
-preexec_functions+=(_brisa_prompt_preexec)
-precmd_functions+=(_brisa_prompt_precmd)
-_brisa_prompt_precmd
+preexec_functions+=(_fleck_prompt_preexec)
+precmd_functions+=(_fleck_prompt_precmd)
+_fleck_prompt_precmd

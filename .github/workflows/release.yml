@@ -16,7 +16,7 @@ jobs:
 
       - name: Build app
         env:
-          BRISA_SKIP_NOTARIZE: '1'
+          FLECK_SKIP_NOTARIZE: '1'
         run: terminal/scripts/build-app.sh
 
       - name: Sign, package, and notarize

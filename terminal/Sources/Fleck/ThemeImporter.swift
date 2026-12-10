@@ -12,7 +12,7 @@ enum ThemeImporter {
             .compactMap { file in
                 guard let data = try? Data(contentsOf: file),
                       let fields = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-                return theme(fromBrisaFields: fields, fallbackName: file.deletingPathExtension().lastPathComponent)
+                return theme(fromFleckFields: fields, fallbackName: file.deletingPathExtension().lastPathComponent)
             }
     }
 
@@ -31,7 +31,7 @@ enum ThemeImporter {
             return theme(fromITermColors: data, name: name)
         }
         if fileExtension == "json", let fields = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            return theme(fromBrisaFields: fields, fallbackName: name)
+            return theme(fromFleckFields: fields, fallbackName: name)
         }
         guard let text = String(data: data, encoding: .utf8) else { return nil }
         if fileExtension == "yaml" || fileExtension == "yml" {
@@ -63,7 +63,7 @@ enum ThemeImporter {
         return Config.hexColor(trimmed).map(Config.hexString)
     }
 
-    private static func theme(fromBrisaFields fields: [String: Any], fallbackName: String) -> Config.Theme? {
+    private static func theme(fromFleckFields fields: [String: Any], fallbackName: String) -> Config.Theme? {
         guard let background = normalizedHex(fields["background"]),
               let foreground = normalizedHex(fields["foreground"]),
               let ansi = (fields["ansi"] as? [Any])?.compactMap(normalizedHex), ansi.count == 16 else { return nil }

@@ -93,16 +93,16 @@ final class TerminalTabController: NSObject, NSSplitViewDelegate, PaneOwner {
     }
 
     var activePane: Pane? {
-        if let focused = (window?.firstResponder as? BrisaTerminalView)?.superview as? Pane,
+        if let focused = (window?.firstResponder as? FleckTerminalView)?.superview as? Pane,
            panes.contains(where: { $0 === focused }) {
             return focused
         }
         return lastActivePane ?? panes.first
     }
 
-    var focusedTerminal: BrisaTerminalView? {
+    var focusedTerminal: FleckTerminalView? {
         guard isSelected else { return nil }
-        return window?.firstResponder as? BrisaTerminalView
+        return window?.firstResponder as? FleckTerminalView
     }
 
     private func collectPanes(in view: NSView) -> [Pane] {

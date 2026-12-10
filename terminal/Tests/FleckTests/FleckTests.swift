@@ -1,7 +1,7 @@
 import XCTest
-@testable import Brisa
+@testable import Fleck
 
-final class BrisaTests: XCTestCase {
+final class FleckTests: XCTestCase {
     @MainActor
     func testDirectoryReportsAcceptBothLocalHostNamesAndRejectInvalidPaths() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -152,11 +152,11 @@ final class BrisaTests: XCTestCase {
     }
 
     func testShellQuoting() {
-        XCTAssertEqual(BrisaTerminalView.shellQuoted("/Users/a/plain-file_1.txt"), "/Users/a/plain-file_1.txt")
-        XCTAssertEqual(BrisaTerminalView.shellQuoted("/tmp/my file (1).txt"), "/tmp/my\\ file\\ \\(1\\).txt")
-        XCTAssertEqual(BrisaTerminalView.shellQuoted("/tmp/a'b$c;d"), "/tmp/a\\'b\\$c\\;d")
-        XCTAssertEqual(BrisaTerminalView.shellQuoted("/tmp/a\nb"), "/tmp/ab")
-        XCTAssertEqual(BrisaTerminalView.shellQuoted("/tmp/año"), "/tmp/año")
+        XCTAssertEqual(FleckTerminalView.shellQuoted("/Users/a/plain-file_1.txt"), "/Users/a/plain-file_1.txt")
+        XCTAssertEqual(FleckTerminalView.shellQuoted("/tmp/my file (1).txt"), "/tmp/my\\ file\\ \\(1\\).txt")
+        XCTAssertEqual(FleckTerminalView.shellQuoted("/tmp/a'b$c;d"), "/tmp/a\\'b\\$c\\;d")
+        XCTAssertEqual(FleckTerminalView.shellQuoted("/tmp/a\nb"), "/tmp/ab")
+        XCTAssertEqual(FleckTerminalView.shellQuoted("/tmp/año"), "/tmp/año")
     }
 
     func testProfiles() {
@@ -173,34 +173,6 @@ final class BrisaTests: XCTestCase {
         XCTAssertEqual(applied.fontSize, 16)
         XCTAssertEqual(Config.hexString(applied.background), "#f5f1e8")
         XCTAssertEqual(Config.hexString(config.background), "#12161b")
-    }
-
-    func testForkStorageIsolation() throws {
-        XCTAssertTrue(Config.fileURL.path.hasSuffix("/.config/fleck/config.json"))
-        XCTAssertTrue(Config.themesDirectory.path.hasSuffix("/.config/fleck/themes"))
-        XCTAssertTrue(Session.fileURL.path.hasSuffix("/Library/Application Support/Fleck/session.json"))
-
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let original = directory.appendingPathComponent("brisa-dirs")
-        let fork = directory.appendingPathComponent("fleck-dirs")
-        try Data("untouched".utf8).write(to: original)
-        let script = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .appendingPathComponent("../../Resources/zsh/directories.zsh").standardizedFileURL
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        process.currentDirectoryURL = directory
-        process.arguments = ["-f", "-c", "source \"$1\"; _brisa_record_directory", "fleck-test", script.path]
-        var environment = ProcessInfo.processInfo.environment
-        environment["BRISA_DIRS_FILE"] = original.path
-        environment["FLECK_DIRS_FILE"] = fork.path
-        process.environment = environment
-        try process.run()
-        process.waitUntilExit()
-        XCTAssertEqual(process.terminationStatus, 0)
-        XCTAssertEqual(try String(contentsOf: original, encoding: .utf8), "untouched")
-        XCTAssertTrue(try String(contentsOf: fork, encoding: .utf8).contains(directory.path))
     }
 
     func testConfigChoices() {

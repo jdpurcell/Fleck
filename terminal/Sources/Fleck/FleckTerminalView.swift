@@ -1,7 +1,7 @@
 import AppKit
 import SwiftTerm
 
-final class BrisaTerminalView: LocalProcessTerminalView {
+final class FleckTerminalView: LocalProcessTerminalView {
     nonisolated static let shellIntegrationCode = 7770
     nonisolated private static let commandTextLimit = 120
     nonisolated private static let interruptedStatuses: Set<Int> = [130, 146, 147, 148]
@@ -153,7 +153,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
     nonisolated private func adopt(_ source: Terminal) {
         guard terminalReference !== source else { return }
         terminalReference = source
-        source.registerOscHandler(code: BrisaTerminalView.shellIntegrationCode) { [weak self] payload in
+        source.registerOscHandler(code: FleckTerminalView.shellIntegrationCode) { [weak self] payload in
             if payload.starts(with: "input;".utf8) {
                 guard payload.count <= 65_536 else {
                     self?.handleShellIntegration("input-invalid")
@@ -165,7 +165,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
             self?.handleShellIntegration(String(decoding: payload.prefix(4096), as: UTF8.self))
         }
         source.registerOscHandler(code: 52) { [weak self] payload in
-            guard payload.count <= BrisaTerminalView.clipboardPayloadLimit else { return }
+            guard payload.count <= FleckTerminalView.clipboardPayloadLimit else { return }
             self?.handleClipboardRequest(Array(payload))
         }
     }
@@ -248,11 +248,11 @@ final class BrisaTerminalView: LocalProcessTerminalView {
             }
         case "command":
             let rawCommand = message.split(separator: ";", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
-            let fullCommand = BrisaTerminalView.sanitizedFullCommand(rawCommand)
+            let fullCommand = FleckTerminalView.sanitizedFullCommand(rawCommand)
             withState { $0.pendingFullCommand = fullCommand }
         case "start":
             let rawCommand = message.split(separator: ";", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
-            let command = BrisaTerminalView.sanitized(rawCommand)
+            let command = FleckTerminalView.sanitized(rawCommand)
             let startRow = terminalReference.map { $0.buffer.yDisp + $0.getCursorLocation().y + $0.buffer.totalLinesTrimmed }
             withState { state in
                 state.isAtPrompt = false
@@ -260,15 +260,15 @@ final class BrisaTerminalView: LocalProcessTerminalView {
                 state.runningCommand = command
                 if let startRow {
                     state.commands.append(CommandRecord(row: startRow, shownText: command, fullText: state.pendingFullCommand))
-                    if state.commands.count > BrisaTerminalView.commandRecordLimit {
-                        state.commands.removeFirst(state.commands.count - BrisaTerminalView.commandRecordLimit)
+                    if state.commands.count > FleckTerminalView.commandRecordLimit {
+                        state.commands.removeFirst(state.commands.count - FleckTerminalView.commandRecordLimit)
                     }
                 }
                 state.pendingFullCommand = nil
             }
             let firstWord = command.split(separator: " ").first.map(String.init) ?? ""
             Task { @MainActor [weak self] in
-                if BrisaTerminalView.screenClearingCommands.contains(firstWord) {
+                if FleckTerminalView.screenClearingCommands.contains(firstWord) {
                     self?.clearFailureMarks()
                 }
                 self?.onCommandStarted?()
@@ -283,7 +283,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
             guard let command = finished else { return }
             let rowAfterOutput = terminalReference.map { $0.buffer.yDisp + $0.getCursorLocation().y }
             Task { @MainActor [weak self] in
-                let failed = exitStatus != 0 && !BrisaTerminalView.interruptedStatuses.contains(exitStatus)
+                let failed = exitStatus != 0 && !FleckTerminalView.interruptedStatuses.contains(exitStatus)
                 self?.noteCommandOutput(failed: failed, rowAfterOutput: rowAfterOutput)
                 self?.onCommandFinished?(command, exitStatus, max(0, seconds))
             }
@@ -311,8 +311,8 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         failedOutputAnchors.removeAll { $0.prompt == nil || $0.prompt === captured.line }
         if failedOutputAnchors.isEmpty { failureColumns = captured.columns }
         failedOutputAnchors.append(FailedOutputAnchor(prompt: captured.line, generation: captured.generation))
-        if failedOutputAnchors.count > BrisaTerminalView.failedRangeLimit {
-            failedOutputAnchors.removeFirst(failedOutputAnchors.count - BrisaTerminalView.failedRangeLimit)
+        if failedOutputAnchors.count > FleckTerminalView.failedRangeLimit {
+            failedOutputAnchors.removeFirst(failedOutputAnchors.count - FleckTerminalView.failedRangeLimit)
         }
     }
 
@@ -663,7 +663,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         let pasteboard = NSPasteboard.general
         guard confirmsRiskyPaste, !fullScreenProgramIsRunning,
               let text = pasteboard.string(forType: .string),
-              let risk = BrisaTerminalView.pasteRisk(in: text),
+              let risk = FleckTerminalView.pasteRisk(in: text),
               let window else {
             super.paste(sender)
             onDidPaste?()
@@ -674,7 +674,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = localized("Paste this text?")
-        alert.informativeText = "\(risk)\n\n\(BrisaTerminalView.pastePreview(of: text))"
+        alert.informativeText = "\(risk)\n\n\(FleckTerminalView.pastePreview(of: text))"
         alert.addButton(withTitle: localized("Paste"))
         alert.addButton(withTitle: localized("Cancel"))
         alert.beginSheetModal(for: window) { [weak self] response in
@@ -921,7 +921,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
             if entry.text.isEmpty {
                 return entry.width == 0 && col > 0 && cells[col - 1].width == 2
             }
-            return !entry.text.contains(where: BrisaTerminalView.tokenSeparators.contains)
+            return !entry.text.contains(where: FleckTerminalView.tokenSeparators.contains)
         }
         guard isPartOfToken(cell.col) else { return nil }
 
@@ -1269,7 +1269,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        let paths = droppedFileURLs(sender).map { BrisaTerminalView.shellQuoted($0.path) }.filter { !$0.isEmpty }
+        let paths = droppedFileURLs(sender).map { FleckTerminalView.shellQuoted($0.path) }.filter { !$0.isEmpty }
         guard !paths.isEmpty else { return false }
         window?.makeKeyAndOrderFront(nil)
         onFocusRequest?()
@@ -1291,8 +1291,8 @@ final class BrisaTerminalView: LocalProcessTerminalView {
             lines.removeLast()
         }
         var firstRow = 0
-        if lines.count > BrisaTerminalView.accessibleLineLimit {
-            firstRow = lines.count - BrisaTerminalView.accessibleLineLimit
+        if lines.count > FleckTerminalView.accessibleLineLimit {
+            firstRow = lines.count - FleckTerminalView.accessibleLineLimit
             lines.removeFirst(firstRow)
         }
         accessibleLinesCache = (lines, firstRow, now)

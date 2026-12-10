@@ -19,7 +19,7 @@ body:
     validations:
       required: true
   - type: input
-    id: brisa
+    id: fleck
     attributes:
       label: Fleck version
       placeholder: "0.5.1"

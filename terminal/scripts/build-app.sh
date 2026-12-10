@@ -4,11 +4,11 @@ set -euo pipefail
 project_root=${0:A:h:h}
 app=$project_root/dist/Fleck.app
 version=0.6.2
-build_number=${BRISA_BUILD_NUMBER:-$(date +%Y%m%d%H%M)}
+build_number=${FLECK_BUILD_NUMBER:-$(date +%Y%m%d%H%M)}
 minimum_macos=13.0
 
 cd $project_root
-if [[ ${BRISA_UNIVERSAL:-1} == 1 ]]; then
+if [[ ${FLECK_UNIVERSAL:-1} == 1 ]]; then
   architectures=(--arch arm64 --arch x86_64)
 else
   architectures=()
@@ -24,9 +24,9 @@ products=$(swift build -c release $architectures $build_options --show-bin-path)
 
 # Check every slice before packaging; an incorrect SDK restores legacy AppKit
 # styling, while an incorrect minimum can prevent the app launching on older Macs.
-binary_architectures=($(xcrun lipo -archs "$products/Brisa"))
+binary_architectures=($(xcrun lipo -archs "$products/Fleck"))
 for architecture in $binary_architectures; do
-  build_version=$(xcrun vtool -arch "$architecture" -show-build "$products/Brisa")
+  build_version=$(xcrun vtool -arch "$architecture" -show-build "$products/Fleck")
   recorded_sdk=$(awk '$1 == "sdk" { print $2 }' <<< "$build_version")
   recorded_minimum=$(awk '$1 == "minos" { print $2 }' <<< "$build_version")
   if [[ $recorded_sdk != $sdk_version || $recorded_minimum != $minimum_macos ]]; then
@@ -37,13 +37,13 @@ done
 
 rm -rf $app
 mkdir -p $app/Contents/MacOS $app/Contents/Resources
-cp $products/Brisa $app/Contents/MacOS/Fleck
+cp $products/Fleck $app/Contents/MacOS/Fleck
 cp -R Resources/zsh $app/Contents/Resources/zsh
 cp -R Resources/shell $app/Contents/Resources/shell
 cp -R Resources/bin $app/Contents/Resources/bin
 cp -R Resources/fonts $app/Contents/Resources/fonts
 cp Resources/Fleck.icns $app/Contents/Resources/Fleck.icns
-cp -R Sources/Brisa/Resources/*.lproj $app/Contents/Resources/
+cp -R Sources/Fleck/Resources/*.lproj $app/Contents/Resources/
 cp -R Resources/licenses $app/Contents/Resources/licenses
 for resource_bundle in $products/*.bundle(N); do
   cp -R $resource_bundle $app/Contents/Resources/
@@ -111,7 +111,7 @@ cat > $app/Contents/Info.plist <<PLIST
 PLIST
 
 identities=$(security find-identity -v -p codesigning 2>/dev/null || true)
-identity=${BRISA_SIGN_IDENTITY:-}
+identity=${FLECK_SIGN_IDENTITY:-}
 if [[ -z $identity ]]; then
   for kind in "Developer ID Application" "Apple Development"; do
     identity=$(print -r -- $identities | sed -n "s/.*\"\($kind: [^\"]*\)\".*/\1/p" | head -1)
@@ -124,8 +124,8 @@ if [[ -n $identity ]]; then
     --entitlements Resources/Fleck.entitlements --sign $identity $app
   echo "Signed with: $identity"
 
-  notary_profile=${BRISA_NOTARY_PROFILE:-fleck}
-  if [[ $identity == "Developer ID Application:"* && ${BRISA_SKIP_NOTARIZE:-0} != 1 ]]; then
+  notary_profile=${FLECK_NOTARY_PROFILE:-fleck}
+  if [[ $identity == "Developer ID Application:"* && ${FLECK_SKIP_NOTARIZE:-0} != 1 ]]; then
     if xcrun notarytool history --keychain-profile $notary_profile >/dev/null 2>&1; then
       archive=$project_root/dist/Fleck-notarize.zip
       rm -f $archive
