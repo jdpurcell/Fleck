@@ -8,6 +8,12 @@ final class MouseSelectionTests: XCTestCase {
         _ = NSApplication.shared
         let result = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: result) }
+        let ready = result.appendingPathExtension("ready")
+        let trace = result.appendingPathExtension("trace")
+        defer {
+            try? FileManager.default.removeItem(at: ready)
+            try? FileManager.default.removeItem(at: trace)
+        }
         let refresh = result.appendingPathExtension("refresh")
         defer { try? FileManager.default.removeItem(at: refresh) }
         let trigger = result.appendingPathExtension("trigger")
@@ -23,6 +29,7 @@ final class MouseSelectionTests: XCTestCase {
         terminal.startProcess(executable: "/bin/zsh", args: ["-dfi"], environment: [
             "TERM=xterm-256color", "PATH=/usr/bin:/bin", "LC_ALL=en_US.UTF-8",
             "FLECK_TEST_ZSH=\(scripts.path)", "FLECK_TEST_RESULT=\(result.path)",
+            "FLECK_TEST_READY=\(ready.path)", "FLECK_TEST_TRACE=\(trace.path)",
             "FLECK_TEST_REFRESH=\(refresh.path)", "FLECK_TEST_TRIGGER=\(trigger.path)",
         ])
         defer { terminal.process.terminate() }
@@ -34,7 +41,14 @@ final class MouseSelectionTests: XCTestCase {
         source "$FLECK_TEST_ZSH/vendor/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
         source "$FLECK_TEST_ZSH/markers.zsh"
         PS1='> '; PS2='CONT> '; _fleck_marker_precmd; _zsh_autosuggest_start
-        capture() { print -rn -- "$BUFFER" > "$FLECK_TEST_RESULT"; }; zle -N capture; bindkey '^]' capture
+        capture() { builtin printf 'pre=%q buffer=%q cursor=%s mark=%s region=%s\\n' "$PREBUFFER" "$BUFFER" "$CURSOR" "$MARK" "$REGION_ACTIVE" >> "$FLECK_TEST_TRACE"; print -rn -- "$BUFFER" > "$FLECK_TEST_RESULT"; }; zle -N capture; bindkey '^]' capture
+        _fleck_test_generation=0
+        _fleck_test_ready() {
+          [[ -z $PREBUFFER && -z $BUFFER ]] || return 0
+          (( ++_fleck_test_generation ))
+          print -rn -- "$_fleck_test_generation" > "$FLECK_TEST_READY"
+        }
+        add-zle-hook-widget line-init _fleck_test_ready
 
         """)
         func waitUntil(_ condition: () -> Bool) -> Bool {
@@ -44,7 +58,28 @@ final class MouseSelectionTests: XCTestCase {
             }
             return condition()
         }
-        XCTAssertTrue(waitUntil { terminal.isAtPrompt && terminal.terminalStateSnapshot().bracketedPasteMode })
+        func generation() -> Int? {
+            (try? String(contentsOf: ready, encoding: .utf8)).flatMap(Int.init)
+        }
+        func diagnostics() -> String {
+            let tail = ((try? String(contentsOf: trace, encoding: .utf8)) ?? "No capture trace")
+                .components(separatedBy: "\n").suffix(12).joined(separator: "\n")
+            return "Shell input: \(String(reflecting: terminal.shellInputSnapshot)); editor generation: \(String(reflecting: generation()))\n\(tail)"
+        }
+        func require(_ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) throws {
+            _ = try XCTUnwrap(waitUntil(condition) ? true : nil, diagnostics(), file: file, line: line)
+        }
+        func interruptInput(file: StaticString = #filePath, line: UInt = #line) throws {
+            let previous = try XCTUnwrap(generation(), diagnostics(), file: file, line: line)
+            // Abort through ZLE rather than the asynchronous terminal SIGINT path,
+            // then wait for a fresh editor before typing the next scenario.
+            terminal.send(txt: "\u{7}")
+            try require({
+                (generation() ?? previous) > previous && terminal.isAtPrompt
+                    && terminal.terminalStateSnapshot().bracketedPasteMode
+            }, file: file, line: line)
+        }
+        try require { generation() != nil && terminal.isAtPrompt && terminal.terminalStateSnapshot().bracketedPasteMode }
         let columns = terminal.terminalDimensions.cols
         let input = "echo " + String(repeating: "a", count: columns * 2 + 7)
         terminal.send(txt: input + "\u{1d}")
@@ -69,9 +104,9 @@ final class MouseSelectionTests: XCTestCase {
 
         func prepareInput(_ text: String) throws -> Int {
             try? FileManager.default.removeItem(at: result)
-            terminal.send(txt: "\u{3}\u{1b}[200~" + text + "\u{1b}[201~\u{1d}")
-            XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == text })
-            XCTAssertTrue(waitUntil { terminal.shellInputSnapshot == text })
+            try interruptInput()
+            terminal.send(txt: "\u{1b}[200~" + text + "\u{1b}[201~\u{1d}")
+            try require { (try? String(contentsOf: result, encoding: .utf8)) == text && terminal.shellInputSnapshot == text }
             XCTAssertTrue(waitUntil {
                 let screen = terminal.terminalStateSnapshot()
                 return screen.visibleRows.contains {
@@ -350,7 +385,8 @@ final class MouseSelectionTests: XCTestCase {
         for reverse in [false, true] {
             let multiline = "echo alpha\necho beta"
             try? FileManager.default.removeItem(at: result)
-            terminal.send(txt: "\u{3}\u{1b}[200~" + multiline + "\u{1b}[201~\u{1d}")
+            try interruptInput()
+            terminal.send(txt: "\u{1b}[200~" + multiline + "\u{1b}[201~\u{1d}")
             XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == multiline })
             let firstRow = terminal.terminalStateSnapshot().cursor.row - 1
             let anchor = reverse ? (5, firstRow + 1) : (7, firstRow)
@@ -366,7 +402,8 @@ final class MouseSelectionTests: XCTestCase {
 
         let multiline = "echo alpha  \n\necho beta"
         try? FileManager.default.removeItem(at: result)
-        terminal.send(txt: "\u{3}\u{1b}[200~" + multiline + "\u{1b}[201~\u{1d}")
+        try interruptInput()
+        terminal.send(txt: "\u{1b}[200~" + multiline + "\u{1b}[201~\u{1d}")
         XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == multiline })
         let endRow = terminal.terminalStateSnapshot().cursor.row
         terminal.mouseDown(with: try event(.leftMouseDown, column: 0, row: endRow - 2, clicks: 1))
@@ -376,7 +413,8 @@ final class MouseSelectionTests: XCTestCase {
         XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "X" })
 
         let mixed = "echo " + String(repeating: "a", count: columns + 5) + "\necho beta"
-        terminal.send(txt: "\u{3}\u{1b}[200~" + mixed + "\u{1b}[201~\u{1d}")
+        try interruptInput()
+        terminal.send(txt: "\u{1b}[200~" + mixed + "\u{1b}[201~\u{1d}")
         XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == mixed })
         let mixedEndRow = terminal.terminalStateSnapshot().cursor.row
         terminal.mouseDown(with: try event(.leftMouseDown, column: 5, row: mixedEndRow - 1, clicks: 1))
@@ -389,7 +427,8 @@ final class MouseSelectionTests: XCTestCase {
         // Enter on incomplete syntax creates PREBUFFER and a visible continuation prompt.
         for reverse in [false, true] {
             try? FileManager.default.removeItem(at: result)
-            terminal.send(txt: "\u{3}for x in one two; do\necho alpha\necho $x\u{1d}")
+            try interruptInput()
+            terminal.send(txt: "for x in one two; do\necho alpha\necho $x\u{1d}")
             XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "echo $x" })
             let continuationRow = terminal.terminalStateSnapshot().cursor.row
             let anchor = reverse ? (11, continuationRow) : (6, continuationRow - 2)
@@ -403,14 +442,16 @@ final class MouseSelectionTests: XCTestCase {
         }
 
         try? FileManager.default.removeItem(at: result)
-        terminal.send(txt: "\u{3}for x in one two; do\necho $x\u{1d}")
+        try interruptInput()
+        terminal.send(txt: "for x in one two; do\necho $x\u{1d}")
         XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "echo $x" })
         row = terminal.terminalStateSnapshot().cursor.row
         try shiftClick(column: 6, row: row - 1)
         terminal.send(txt: "X\u{1d}")
         XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "for X" })
 
-        terminal.send(txt: "\u{3}for x in one two; do\necho $x\u{1b}[1;2D\u{1d}")
+        try interruptInput()
+        terminal.send(txt: "for x in one two; do\necho $x\u{1b}[1;2D\u{1d}")
         XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "echo $x" })
         row = terminal.terminalStateSnapshot().cursor.row
         try shiftClick(column: 13, row: row)
@@ -418,7 +459,8 @@ final class MouseSelectionTests: XCTestCase {
         XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "echo $xX" })
 
         try? FileManager.default.removeItem(at: result)
-        terminal.send(txt: "\u{3}for x in one two; do\necho $x\u{1d}")
+        try interruptInput()
+        terminal.send(txt: "for x in one two; do\necho $x\u{1d}")
         XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "echo $x" })
         tokenRow = terminal.terminalStateSnapshot().cursor.row
         try doubleDrag(from: (16, tokenRow - 1), through: [(12, tokenRow)])
@@ -426,7 +468,8 @@ final class MouseSelectionTests: XCTestCase {
         XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "for x in one X" })
 
         try? FileManager.default.removeItem(at: result)
-        terminal.send(txt: "\u{3}for x in one two; do\necho $x\u{1d}")
+        try interruptInput()
+        terminal.send(txt: "for x in one two; do\necho $x\u{1d}")
         XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "echo $x" })
         let tripleRow = terminal.terminalStateSnapshot().cursor.row
         for clicks in 1...3 {
@@ -442,18 +485,24 @@ final class MouseSelectionTests: XCTestCase {
 
         let wideContinuation = String(repeating: "a", count: columns - 7) + "日abc tail"
         try? FileManager.default.removeItem(at: result)
-        terminal.send(txt: "\u{3}for x in one two; do\n" + wideContinuation + "\u{1d}")
-        XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == wideContinuation })
-        XCTAssertTrue(waitUntil { terminal.shellInputSnapshot == "for x in one two; do\n" + wideContinuation })
+        try interruptInput()
+        terminal.send(txt: "for x in one two; do\n" + wideContinuation + "\u{1d}")
+        try require {
+            (try? String(contentsOf: result, encoding: .utf8)) == wideContinuation
+                && terminal.shellInputSnapshot == "for x in one two; do\n" + wideContinuation
+        }
         tokenRow = terminal.terminalStateSnapshot().cursor.row
         try doubleDrag(from: (3, tokenRow), through: [(6, tokenRow)])
         terminal.send(txt: "X\u{1d}")
         XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "for x in one two; do\nX" })
 
         try? FileManager.default.removeItem(at: result)
-        terminal.send(txt: "\u{3}for x in one two; do\n\u{1b}[200~\tbeta gamma\u{1b}[201~\u{1d}")
-        XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "\tbeta gamma" })
-        XCTAssertTrue(waitUntil { terminal.shellInputSnapshot == "for x in one two; do\n\tbeta gamma" })
+        try interruptInput()
+        terminal.send(txt: "for x in one two; do\n\u{1b}[200~\tbeta gamma\u{1b}[201~\u{1d}")
+        try require {
+            (try? String(contentsOf: result, encoding: .utf8)) == "\tbeta gamma"
+                && terminal.shellInputSnapshot == "for x in one two; do\n\tbeta gamma"
+        }
         tokenRow = terminal.terminalStateSnapshot().cursor.row
         try doubleDrag(from: (10, tokenRow), through: [(15, tokenRow)], selected: "beta gamma")
         terminal.send(txt: "X\u{1d}")
@@ -502,7 +551,7 @@ final class MouseSelectionTests: XCTestCase {
         XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "echo alpha X" })
 
         // Run the actual Git-refresh callback after a selection has been restored.
-        terminal.send(txt: "\u{3}")
+        try interruptInput()
         terminal.send(txt: """
         source "$FLECK_TEST_ZSH/../shell/localization.zsh"; source "$FLECK_TEST_ZSH/prompt.zsh"; _fleck_git_close; _fleck_git_start() { :; }; _fleck_prompt_build() { :; }; functions[_fleck_test_git_ready]=$functions[_fleck_git_ready]; _fleck_git_ready() { _fleck_test_git_ready "$@"; print -rn ready > "$FLECK_TEST_REFRESH"; }; PS1='> '; _fleck_marker_precmd; exec {_fleck_git_fd}< <(for i in {1..250}; do [[ -e "$FLECK_TEST_TRIGGER" ]] && break; sleep 0.02; done; print -r -- '## main'); zle -F $_fleck_git_fd _fleck_git_ready
 
@@ -522,7 +571,8 @@ final class MouseSelectionTests: XCTestCase {
         XCTAssertTrue(waitUntil { (try? String(contentsOf: result, encoding: .utf8)) == "echo X" })
 
         // Below the last buffer row, SwiftTerm keeps the selection on that row.
-        terminal.send(txt: "\u{3}for i in {1..50}; do print scroll-fill-$i; done\n")
+        try interruptInput()
+        terminal.send(txt: "for i in {1..50}; do print scroll-fill-$i; done\n")
         XCTAssertTrue(waitUntil {
             terminal.terminalStateSnapshot().visibleRows.contains { $0.text.contains("scroll-fill-50") }
         })
@@ -546,7 +596,8 @@ final class MouseSelectionTests: XCTestCase {
         }
 
         // Existing blank rows below the input remain a normal terminal selection.
-        terminal.send(txt: "\u{3}clear\n")
+        try interruptInput()
+        terminal.send(txt: "clear\n")
         XCTAssertTrue(waitUntil { terminal.terminalStateSnapshot().cursor.row == 0 })
         let blankRow = try prepareInput("git push --force-with-lease")
         XCTAssertLessThan(blankRow + 1, terminal.terminalDimensions.rows)
