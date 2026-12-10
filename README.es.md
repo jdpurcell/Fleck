@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="website/src/assets/brisa-icon.png" width="128" height="128" alt="Icono de Fleck">
+  <img src="assets/fleck-icon.png" width="128" height="128" alt="Icono de Fleck">
 </p>
 
 <h1 align="center">Fleck</h1>
@@ -128,7 +128,7 @@ Ajustes cubre las opciones habituales. El resto vive en `~/.config/fleck/config.
 ## Estructura
 
 - `terminal/`: la app de macOS (Swift).
-- `website/`: el sitio web original de Brisa (Astro), conservado como referencia. No se ha renombrado ni publicado para Fleck.
+- `assets/`: imágenes utilizadas en este README.
 
 ## Compilar desde el código
 
