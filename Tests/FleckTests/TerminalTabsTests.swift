@@ -4,6 +4,68 @@ import XCTest
 
 final class TerminalTabsTests: XCTestCase {
     @MainActor
+    func testAccessibleTabsSelectRenameReorderAndCloseInBothLayouts() throws {
+        _ = NSApplication.shared
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let nested = directory.appendingPathComponent("ParentDirectory/VeryLongFinalDirectoryName")
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let previousLanguage = Localization.language
+        defer { Localization.language = previousLanguage }
+        Localization.language = .en
+        for vertical in [false, true] {
+            var config = Config()
+            config.shell = "/bin/cat"
+            config.confirmClose = false
+            config.alwaysShowTabBar = true
+            config.showFullTabPaths = true
+            config.tabSidebarWidth = 160
+            config.verticalTabs = vertical
+            let host = TerminalWindowController(config: config, frame: nil, isQuickTerminal: false)
+            defer { host.window?.close() }
+            let first = TerminalTabController(layout: .pane(directory: "/tmp"), config: config)
+            let second = TerminalTabController(layout: .pane(directory: nested.path), config: config)
+            host.add(first)
+            host.add(second)
+            let root = try XCTUnwrap(host.window?.contentView)
+            root.layoutSubtreeIfNeeded()
+            func findGroup(_ view: NSView) -> NSView? {
+                if view.accessibilityRole() == .tabGroup { return view }
+                return view.subviews.lazy.compactMap { findGroup($0) }.first
+            }
+            let group = try XCTUnwrap(findGroup(root))
+            let buttons = try XCTUnwrap(group.accessibilityTabs() as? [NSButton])
+            XCTAssertEqual(group.accessibilityLabel(), "Tabs")
+            XCTAssertEqual(buttons.count, 2)
+            XCTAssertTrue(buttons.allSatisfy { $0.accessibilityRole() == .radioButton })
+            XCTAssertEqual(buttons[1].accessibilityLabel(), second.title)
+            XCTAssertNotEqual(buttons[1].title, second.title, "The accessible label must retain the truncated path")
+            XCTAssertEqual(buttons.map { ($0.accessibilityValue() as? NSNumber)?.boolValue }, [false, true])
+            XCTAssertTrue(buttons[0].accessibilityPerformPress())
+            XCTAssertTrue(host.selectedTab === first)
+            XCTAssertEqual(buttons.map { ($0.accessibilityValue() as? NSNumber)?.boolValue }, [true, false])
+            XCTAssertTrue((group.accessibilitySelectedChildren()?.first as? NSButton) === buttons[0])
+            host.moveTab(second, toInsertionIndex: 0)
+            let reordered = try XCTUnwrap(group.accessibilityTabs() as? [NSButton])
+            XCTAssertTrue(reordered[0] === buttons[1])
+            XCTAssertTrue(reordered[1] === buttons[0])
+            second.customTitle = "Renamed tab"
+            host.refreshTabs()
+            XCTAssertEqual(buttons[1].accessibilityLabel(), "Renamed tab")
+            Localization.language = .es
+            host.refreshTabs()
+            XCTAssertEqual(group.accessibilityLabel(), "Pestañas")
+            Localization.language = .en
+            let close = try XCTUnwrap(buttons[1].superview?.subviews.compactMap { $0 as? NSButton }.first { $0 !== buttons[1] })
+            XCTAssertEqual(close.accessibilityRole(), .button)
+            XCTAssertTrue(close.accessibilityPerformPress())
+            XCTAssertEqual(host.tabs.count, 1)
+            XCTAssertTrue(host.selectedTab === first)
+            XCTAssertEqual(group.accessibilityTabs()?.count, 1)
+        }
+    }
+
+    @MainActor
     func testTabIndicatorsStayAttachedWhenEarlierTabsCloseOrMove() throws {
         for vertical in [false, true] {
             var config = Config()

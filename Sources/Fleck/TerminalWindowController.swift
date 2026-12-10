@@ -535,6 +535,8 @@ private final class TerminalTabBar: NSView {
         newButton.action = #selector(newTab)
         newButton.toolTip = localized("New Tab")
         identifier = NSUserInterfaceItemIdentifier("terminal-tab-bar")
+        setAccessibilityElement(true)
+        setAccessibilityRole(.tabGroup)
         registerForDraggedTypes([Self.dragType])
         insertionMarker.wantsLayer = true
     }
@@ -643,6 +645,8 @@ private final class TerminalTabBar: NSView {
     func update(tabs: [TerminalTabController], selected: TerminalTabController?, vertical: Bool,
                 viewport: NSSize, scrollerStyle: NSScroller.Style, showShortcuts: Bool, config: Config) {
         self.vertical = vertical
+        setAccessibilityLabel(localized("Tabs"))
+        let previousSelection = accessibilitySelectedChildren()?.first as? NSButton
         insertionMarker.layer?.backgroundColor = config.foreground.withAlphaComponent(0.7).cgColor
         // Keep rows with their tabs: recycling by position can remove an
         // accessory that has already moved into another row during this update.
@@ -679,10 +683,21 @@ private final class TerminalTabBar: NSView {
                 return self?.onMenu?(tab)
             }
         }
+        let accessibleTabs = rows.map(\.accessibilityTab)
+        let selectedButton = rows.first { $0.tab === selected }?.accessibilityTab
+        setAccessibilityTabs(accessibleTabs)
+        setAccessibilitySelectedChildren(selectedButton.map { [$0] } ?? [])
+        if previousRows.map(ObjectIdentifier.init) != rows.map(ObjectIdentifier.init) {
+            NSAccessibility.post(element: self, notification: .layoutChanged)
+        }
+        if previousSelection !== selectedButton {
+            NSAccessibility.post(element: self, notification: .selectedChildrenChanged)
+        }
         if dragLocation != nil { updateInsertionMarker() }
         newButton.contentTintColor = config.foreground.withAlphaComponent(0.65)
         newButton.hoverBackgroundColor = config.foreground.withAlphaComponent(0.1)
         newButton.toolTip = localized("New Tab")
+        newButton.setAccessibilityLabel(localized("New Tab"))
         let strip = newButton.superview?.bounds.size ?? viewport
         newButton.frame = vertical
             ? NSRect(x: 6, y: min(6 + CGFloat(tabs.count) * (height + 4), max(0, strip.height - 40)),
@@ -697,6 +712,7 @@ private final class TerminalTabRow: NSView, NSDraggingSource {
     private(set) var draggedTab: TerminalTabController?
     private var mouseDownPoint: NSPoint?
     private let selectButton = TabButton()
+    var accessibilityTab: NSButton { selectButton }
     private let closeButton = TabButton()
     private let shortcutBadge = TabShortcutBadge(labelWithString: "")
     private var hoverArea: NSTrackingArea?
@@ -720,6 +736,7 @@ private final class TerminalTabRow: NSView, NSDraggingSource {
         selectButton.lineBreakMode = .byTruncatingTail
         selectButton.target = self
         selectButton.action = #selector(selectTab)
+        selectButton.setAccessibilityRole(.radioButton)
         closeButton.isBordered = false
         closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: localized("Close Tab"))
         closeButton.imageScaling = .scaleProportionallyDown
@@ -865,16 +882,23 @@ private final class TerminalTabRow: NSView, NSDraggingSource {
         self.tab = tab
         selectButton.title = tab.title
         selectButton.toolTip = tab.activePane?.currentDirectory ?? tab.title
+        selectButton.setAccessibilityLabel(tab.title)
+        selectButton.setAccessibilityValue(selected)
         shortcutBadge.stringValue = shortcut ?? ""
         shortcutBadge.isHidden = shortcut == nil
         shortcutBadge.textColor = config.foreground.withAlphaComponent(0.8)
         shortcutBadge.layer?.backgroundColor = config.foreground.withAlphaComponent(0.05).cgColor
         shortcutBadge.layer?.borderColor = config.foreground.withAlphaComponent(0.15).cgColor
+        let selectionChanged = isSelected != selected
         isSelected = selected
+        if selectionChanged {
+            NSAccessibility.post(element: selectButton, notification: .valueChanged)
+        }
         foreground = config.foreground
         updateAppearance()
         closeButton.contentTintColor = config.foreground.withAlphaComponent(0.5)
         closeButton.toolTip = localized("Close Tab")
+        closeButton.setAccessibilityLabel(localized("Close Tab"))
         closeButton.hoverBackgroundColor = config.foreground.withAlphaComponent(0.13)
         if accessory !== tab.tabAccessory {
             accessory?.removeFromSuperview()
@@ -893,6 +917,19 @@ private final class TerminalTabRow: NSView, NSDraggingSource {
 }
 
 private final class TabButton: NSButton {
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func accessibilityPerformPress() -> Bool {
+        guard isEnabled, let action else { return false }
+        return sendAction(action, to: target)
+    }
+
     var onPrimaryMouseEvent: ((NSEvent) -> Void)?
     var onMiddleClick: ((NSEvent) -> Void)?
     var onMenu: ((NSEvent) -> NSMenu?)?

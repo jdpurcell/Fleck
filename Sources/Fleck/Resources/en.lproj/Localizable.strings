@@ -621,6 +621,9 @@
 /* TerminalWindowController.swift */
 "Tab sidebar width" = "Tab sidebar width";
 
+/* TerminalWindowController.swift */
+"Tabs" = "Tabs";
+
 /* FleckTerminalView.swift, SettingsWindow.swift */
 "Terminal" = "Terminal";
 

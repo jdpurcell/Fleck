@@ -731,3 +731,6 @@
 
 /* SettingsWindow.swift */
 "Cursor" = "Cursor";
+
+/* TerminalWindowController.swift: accessibility label for the tab group. */
+"Tabs" = "Pestañas";
