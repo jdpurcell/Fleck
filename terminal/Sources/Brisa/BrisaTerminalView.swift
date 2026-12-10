@@ -27,6 +27,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         let row: Int
         let shownText: String
         let fullText: String?
+        weak var prompt: BufferLine?
     }
 
     private struct ViewportSnapshot {
@@ -313,6 +314,89 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         if failedOutputAnchors.count > BrisaTerminalView.failedRangeLimit {
             failedOutputAnchors.removeFirst(failedOutputAnchors.count - BrisaTerminalView.failedRangeLimit)
         }
+    }
+
+    func savedScrollback(maximumRows: Int = 3000) -> SavedScrollback? {
+        guard !fullScreenProgramIsRunning else { return nil }
+        // Refresh generations after a reflow before matching failure anchors.
+        _ = failedRowsInViewport()
+        let commands = withState { $0.commands }
+        // Copy cells and shell annotations together: separate snapshots could
+        // disagree if the render thread reflows the buffer between them.
+        return readTerminal { terminal -> SavedScrollback? in
+            guard !terminal.isCurrentBufferAlternate else { return nil }
+            let buffer = terminal.buffer
+            var count = 0
+            while terminal.bufferLine(atRow: count) != nil { count += 1 }
+            let first = max(0, count - maximumRows - terminal.rows)
+            var rows: [TerminalContentRowSnapshot] = []
+            var annotations: [Int: SavedScrollback.Annotations] = [:]
+            var promptRow: Int?
+            for row in first..<count {
+                guard let line = terminal.bufferLine(atRow: row) else { break }
+                let absolute = row + buffer.totalLinesTrimmed
+                let marks = terminal.semanticPromptMarks(at: row)
+                if marks.contains(where: { $0.kind == .initial }) { promptRow = absolute }
+                let cells = (0..<min(terminal.cols, line.count)).map { column in
+                    let cell = line[column]
+                    return TerminalCellSnapshot(text: cell.getText(), width: Int(cell.width), attribute: cell.attribute)
+                }
+                rows.append(TerminalContentRowSnapshot(absoluteRow: absolute, cells: cells, isWrapped: line.isWrapped))
+                annotations[absolute] = SavedScrollback.Annotations(
+                    roles: cells.indices.map { SavedScrollback.Role(terminal.semanticContent(at: Position(col: $0, row: row)) ?? .none) },
+                    marks: marks.map { SavedScrollback.Mark(column: $0.position.col, role: SavedScrollback.Role(.prompt($0.kind))) },
+                    failed: failedOutputAnchors.contains { $0.prompt === line && $0.generation == line.generation })
+                if let promptRow, let command = commands.last(where: {
+                    $0.prompt.map { $0 === line } ?? ($0.row == absolute)
+                }) {
+                    annotations[promptRow]?.command = SavedScrollback.Command(shownText: command.shownText, fullText: command.fullText)
+                }
+            }
+            return SavedScrollback(rows: rows, maximumRows: maximumRows, annotations: annotations)
+        } ?? nil
+    }
+
+    func restoreScrollback(_ saved: SavedScrollback) {
+        guard let text = saved.restoredText else { return }
+        feed(text: text)
+        // Keep the separator out of copied command output, without adding a
+        // navigable prompt or arming historical input for mouse editing.
+        let note = localized("sesión restaurada", "session restored")
+        feed(text: "\u{1b}[0m\r\n\u{1b}]133;P;k=c\u{7}\u{1b}[2m── \(note) ──\u{1b}[0m\r\n\u{1b}]133;C\u{7}")
+        let metadata = saved.rows.filter { $0.annotations.marks.contains { $0.role == .initial } }.map(\.annotations)
+        readTerminal { terminal in
+            var prompts: [(row: Int, line: BufferLine)] = []
+            var row = 0
+            while let line = terminal.bufferLine(atRow: row) {
+                if terminal.semanticPromptMarks(at: row).contains(where: { $0.kind == .initial }) { prompts.append((row, line)) }
+                row += 1
+            }
+            // A narrower window may have trimmed the oldest restored rows.
+            for (prompt, annotation) in zip(prompts.reversed(), metadata.reversed()) {
+                if annotation.failed {
+                    failedOutputAnchors.append(FailedOutputAnchor(prompt: prompt.line, generation: prompt.line.generation))
+                }
+                if let command = annotation.command {
+                    let record = CommandRecord(row: prompt.row + terminal.buffer.totalLinesTrimmed + 1,
+                                               shownText: Self.sanitized(command.shownText),
+                                               fullText: command.fullText.flatMap(Self.sanitizedFullCommand), prompt: prompt.line)
+                    withState { $0.commands.insert(record, at: 0) }
+                }
+            }
+            failureColumns = terminal.cols
+        }
+    }
+
+    private func promptRow(of record: CommandRecord) -> Int? {
+        guard let prompt = record.prompt else { return nil }
+        return readTerminal { terminal in
+            var row = 0
+            while let line = terminal.bufferLine(atRow: row) {
+                if line === prompt, terminal.semanticPromptMarks(at: row).contains(where: { $0.kind == .initial }) { return row }
+                row += 1
+            }
+            return nil
+        } ?? nil
     }
 
     func forgetCommandRecords() {
@@ -1047,10 +1131,21 @@ final class BrisaTerminalView: LocalProcessTerminalView {
     private func commandRecord(atViewportRow row: Int) -> CommandRecord? {
         guard let viewport = viewportSnapshot() else { return nil }
         let absoluteRow = viewport.topRow + row + viewport.trimmedLines
-        return withState { state in state.commands.last { $0.row <= absoluteRow } }
+        let commands = withState { $0.commands }
+        return commands.last { record in
+            if record.prompt != nil {
+                guard let row = promptRow(of: record) else { return false }
+                return row + viewport.trimmedLines <= absoluteRow
+            }
+            return record.row <= absoluteRow
+        }
     }
 
     private func outputRows(of record: CommandRecord) -> ClosedRange<Int>? {
+        if record.prompt != nil {
+            guard let row = promptRow(of: record) else { return nil }
+            return semanticCommandOutputRows(forPromptAt: row)
+        }
         guard let viewport = viewportSnapshot() else { return nil }
         let commandRow = record.row - viewport.trimmedLines
         for distance in 1...8 where commandRow - distance >= 0 {
@@ -1062,6 +1157,10 @@ final class BrisaTerminalView: LocalProcessTerminalView {
     }
 
     func selectOutput(of record: CommandRecord) -> Bool {
+        if record.prompt != nil {
+            guard let row = promptRow(of: record) else { return false }
+            return selectSemanticCommandOutput(forPromptAt: row)
+        }
         guard let viewport = viewportSnapshot() else { return false }
         let commandRow = record.row - viewport.trimmedLines
         for distance in 1...8 where commandRow - distance >= 0 {

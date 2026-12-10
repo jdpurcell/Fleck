@@ -392,43 +392,15 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
 
     static let scrollbackDirectory = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/Fleck/scrollback")
-    private static let savedScrollbackLines = 3000
 
     private func restoreScrollback(id: String) {
-        guard id.allSatisfy({ $0.isHexDigit || $0 == "-" }) else { return }
-        let file = Pane.scrollbackDirectory.appendingPathComponent(id + ".txt")
-        guard let text = try? String(contentsOf: file, encoding: .utf8), !text.isEmpty else { return }
-        let safe = String(String.UnicodeScalarView(text.unicodeScalars.filter { scalar in
-            scalar.value == 0x0a || (scalar.value >= 0x20 && scalar.value != 0x7f && !(0x80...0x9f).contains(scalar.value))
-        }))
-        let note = localized("sesión restaurada", "session restored")
-        terminal.feed(text: safe.replacingOccurrences(of: "\n", with: "\r\n"))
-        terminal.feed(text: "\r\n\u{1b}[2m── \(note) ──\u{1b}[0m\r\n")
+        guard let saved = SavedScrollback.load(from: Pane.scrollbackDirectory, id: id) else { return }
+        terminal.restoreScrollback(saved)
     }
 
     func saveScrollback() {
-        guard !terminal.fullScreenProgramIsRunning else { return }
-        let text = String(decoding: terminal.getBufferAsData(), as: UTF8.self)
-        var lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-        while let last = lines.last, last.allSatisfy({ $0 == " " || $0 == "\r" }) {
-            lines.removeLast()
-        }
-        guard !lines.isEmpty else { return }
-        if lines.count > Pane.savedScrollbackLines {
-            lines.removeFirst(lines.count - Pane.savedScrollbackLines)
-        }
-        let directory = Pane.scrollbackDirectory
-        try? FileManager.default.createDirectory(
-            at: directory,
-            withIntermediateDirectories: true,
-            attributes: [.posixPermissions: 0o700]
-        )
-        let file = directory.appendingPathComponent(paneID + ".txt")
-        FileManager.default.createFile(
-            atPath: file.path,
-            contents: Data(lines.joined(separator: "\n").utf8),
-            attributes: [.posixPermissions: 0o600]
-        )
+        guard let saved = terminal.savedScrollback() else { return }
+        try? saved.save(to: Pane.scrollbackDirectory, id: paneID)
     }
 
     func terminate() {
