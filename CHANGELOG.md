@@ -7,8 +7,18 @@ All notable changes to Fleck are documented here. Entries before 0.6.1 describe 
 ### Added
 
 - Native inline tab-color palette on macOS 14 and later. Click the selected color again to clear it; macOS 13 retains the color submenu.
+- Translations for German, French, Russian, Simplified Chinese, Japanese, and Korean.
 
-## [0.6.2] - 2026-12-09
+### Changed
+
+- Session restore preserves text colors, formatting, wrapped lines, error bars, prompt navigation, and per-command actions. Screen text saved by older versions is not restored; saved tabs and folders remain compatible.
+- Parent paths in tab titles are dimmed so the final directory name stands out, including when the path is truncated.
+
+### Fixed
+
+- Red error bars survive window resizing and cover the full output when lines wrap or unwrap.
+
+## [0.6.2] - 2026-12-08
 
 ### Added
 
