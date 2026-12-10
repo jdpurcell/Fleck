@@ -1,0 +1,8 @@
+/* System permission prompts. */
+"NSAppleEventsUsageDescription" = "Программа, запущенная во Fleck, запрашивает управление другим приложением.";
+"NSMicrophoneUsageDescription" = "Программа, запущенная во Fleck, запрашивает доступ к микрофону.";
+"NSCameraUsageDescription" = "Программа, запущенная во Fleck, запрашивает доступ к камере.";
+"NSContactsUsageDescription" = "Программа, запущенная во Fleck, запрашивает доступ к вашим контактам.";
+"NSCalendarsUsageDescription" = "Программа, запущенная во Fleck, запрашивает доступ к вашим календарям.";
+"NSLocationUsageDescription" = "Программа, запущенная во Fleck, запрашивает доступ к вашему местоположению.";
+"NSPhotoLibraryUsageDescription" = "Программа, запущенная во Fleck, запрашивает доступ к вашим фотографиям.";

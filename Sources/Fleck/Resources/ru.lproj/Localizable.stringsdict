@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%ld commands are running</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Выполняется %ld команда</string>
+			<key>few</key>
+			<string>Выполняются %ld команды</string>
+			<key>many</key>
+			<string>Выполняется %ld команд</string>
+			<key>other</key>
+			<string>Выполняется %ld команды</string>
+		</dict>
+	</dict>
+	<key>Closing will stop them.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>При закрытии она будет остановлена.</string>
+			<key>few</key>
+			<string>При закрытии они будут остановлены.</string>
+			<key>many</key>
+			<string>При закрытии они будут остановлены.</string>
+			<key>other</key>
+			<string>При закрытии они будут остановлены.</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

@@ -1,0 +1,8 @@
+/* System permission prompts. */
+"NSAppleEventsUsageDescription" = "Un programme exécuté dans Fleck souhaite contrôler une autre app.";
+"NSMicrophoneUsageDescription" = "Un programme exécuté dans Fleck souhaite utiliser le microphone.";
+"NSCameraUsageDescription" = "Un programme exécuté dans Fleck souhaite utiliser la caméra.";
+"NSContactsUsageDescription" = "Un programme exécuté dans Fleck souhaite lire vos contacts.";
+"NSCalendarsUsageDescription" = "Un programme exécuté dans Fleck souhaite lire vos calendriers.";
+"NSLocationUsageDescription" = "Un programme exécuté dans Fleck souhaite accéder à votre position.";
+"NSPhotoLibraryUsageDescription" = "Un programme exécuté dans Fleck souhaite lire vos photos.";

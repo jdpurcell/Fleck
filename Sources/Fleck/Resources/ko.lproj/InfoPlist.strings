@@ -1,0 +1,8 @@
+/* System permission prompts. */
+"NSAppleEventsUsageDescription" = "Fleck에서 실행 중인 프로그램이 다른 앱을 제어하려고 합니다.";
+"NSMicrophoneUsageDescription" = "Fleck에서 실행 중인 프로그램이 마이크를 사용하려고 합니다.";
+"NSCameraUsageDescription" = "Fleck에서 실행 중인 프로그램이 카메라를 사용하려고 합니다.";
+"NSContactsUsageDescription" = "Fleck에서 실행 중인 프로그램이 연락처를 읽으려고 합니다.";
+"NSCalendarsUsageDescription" = "Fleck에서 실행 중인 프로그램이 캘린더를 읽으려고 합니다.";
+"NSLocationUsageDescription" = "Fleck에서 실행 중인 프로그램이 위치 정보에 접근하려고 합니다.";
+"NSPhotoLibraryUsageDescription" = "Fleck에서 실행 중인 프로그램이 사진을 읽으려고 합니다.";

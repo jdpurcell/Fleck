@@ -1,7 +1,9 @@
 import Foundation
 
 enum Language: String, CaseIterable {
-    case system, en, es
+    case system, en, es, de, fr, ru
+    case zhHans = "zh-Hans"
+    case ja, ko
 
     var resolved: Language {
         self == .system ? Self.preferred(for: Locale.preferredLanguages) : self
@@ -16,7 +18,7 @@ enum Language: String, CaseIterable {
     var displayName: String {
         guard self != .system else { return localized("System") }
         let locale = Locale(identifier: rawValue)
-        return (locale.localizedString(forLanguageCode: rawValue) ?? rawValue).capitalized(with: locale)
+        return (locale.localizedString(forIdentifier: rawValue) ?? rawValue).capitalized(with: locale)
     }
 }
 
