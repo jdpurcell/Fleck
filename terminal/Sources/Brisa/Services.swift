@@ -241,7 +241,7 @@ final class UpdateChecker {
     func check(reportsWhenCurrent: Bool) {
         guard !isChecking, let url = UpdateChecker.releaseURL, let current = UpdateChecker.currentVersion else {
             if reportsWhenCurrent {
-                UpdateChecker.report(localized("Esta compilación no tiene versión.", "This build has no version."))
+                UpdateChecker.report(localized("This build has no version."))
             }
             return
         }
@@ -257,14 +257,14 @@ final class UpdateChecker {
                 self?.isChecking = false
                 guard let tag, tag.count <= 20, tag.allSatisfy({ $0.isNumber || $0 == "." }) else {
                     if reportsWhenCurrent {
-                        UpdateChecker.report(localized("No se pudo consultar la última versión.", "Could not check the latest version."))
+                        UpdateChecker.report(localized("Could not check the latest version."))
                     }
                     return
                 }
                 UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: UpdateChecker.lastCheckKey)
                 guard UpdateChecker.isNewer(tag, than: current) else {
                     if reportsWhenCurrent {
-                        UpdateChecker.report(localized("Fleck \(current) es la última versión.", "Fleck \(current) is the latest version."))
+                        UpdateChecker.report(localized("Fleck %@ is the latest version.", current))
                     }
                     return
                 }
@@ -277,18 +277,18 @@ final class UpdateChecker {
 
     private static func report(_ message: String) {
         let alert = NSAlert()
-        alert.messageText = localized("Actualizaciones", "Updates")
+        alert.messageText = localized("Updates")
         alert.informativeText = message
         alert.runModal()
     }
 
     private static func offer(version: String, current: String, page: URL?) {
         let alert = NSAlert()
-        alert.messageText = localized("Fleck \(version) está disponible", "Fleck \(version) is available")
-        alert.informativeText = localized("Tienes la versión \(current).", "You have version \(current).")
-        alert.addButton(withTitle: localized("Ver descarga", "View Download"))
-        alert.addButton(withTitle: localized("Más tarde", "Later"))
-        alert.addButton(withTitle: localized("Omitir esta versión", "Skip This Version"))
+        alert.messageText = localized("Fleck %@ is available", version)
+        alert.informativeText = localized("You have version %@.", current)
+        alert.addButton(withTitle: localized("View Download"))
+        alert.addButton(withTitle: localized("Later"))
+        alert.addButton(withTitle: localized("Skip This Version"))
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             let fallback = URL(string: "https://github.com/jdpurcell/Fleck/releases/latest")

@@ -488,26 +488,26 @@ final class TerminalTabController: NSObject, NSSplitViewDelegate, PaneOwner {
 
     func pane(_ pane: Pane, willShowContextMenu menu: NSMenu) {
         focus(pane)
-        menu.addItem(ClosureMenuItem(title: localized("Buscar…", "Find…")) { [weak pane] in
+        menu.addItem(ClosureMenuItem(title: localized("Find…")) { [weak pane] in
             pane?.find(.showFindPanel)
         })
-        menu.addItem(ClosureMenuItem(title: localized("Limpiar", "Clear")) { [weak pane] in
+        menu.addItem(ClosureMenuItem(title: localized("Clear")) { [weak pane] in
             pane?.clearScreenAndScrollback()
         })
         menu.addItem(.separator())
-        menu.addItem(ClosureMenuItem(title: localized("Dividir a la derecha", "Split Right")) { [weak self] in
+        menu.addItem(ClosureMenuItem(title: localized("Split Right")) { [weak self] in
             self?.split(sideBySide: true)
         })
-        menu.addItem(ClosureMenuItem(title: localized("Dividir abajo", "Split Down")) { [weak self] in
+        menu.addItem(ClosureMenuItem(title: localized("Split Down")) { [weak self] in
             self?.split(sideBySide: false)
         })
-        let broadcast = ClosureMenuItem(title: localized("Escribir en todos los paneles", "Type in All Panes")) { [weak self] in
+        let broadcast = ClosureMenuItem(title: localized("Type in All Panes")) { [weak self] in
             self?.toggleBroadcast()
         }
         broadcast.state = isBroadcasting ? .on : .off
         menu.addItem(broadcast)
         menu.addItem(.separator())
-        menu.addItem(ClosureMenuItem(title: localized("Cerrar panel", "Close Pane")) { [weak self] in
+        menu.addItem(ClosureMenuItem(title: localized("Close Pane")) { [weak self] in
             self?.closeActivePane()
         })
     }

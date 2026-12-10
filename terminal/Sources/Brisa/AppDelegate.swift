@@ -108,7 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc func showAbout(_ sender: Any?) {
         var options: [NSApplication.AboutPanelOptionKey: Any] = [:]
-        if let url = Bundle.main.url(forResource: "Credits", withExtension: "html",
+        if let url = Localization.resources.url(forResource: "Credits", withExtension: "html",
                                      subdirectory: nil, localization: config.language.resolved.rawValue),
            let credits = try? NSAttributedString(url: url, options: [.documentType: NSAttributedString.DocumentType.html],
                                                  documentAttributes: nil) {
@@ -348,13 +348,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             hotkeyProblemWasShown = true
             let alert = NSAlert()
             alert.alertStyle = .warning
-            alert.messageText = localized("Atajo global no disponible", "Global shortcut unavailable")
-            alert.informativeText = localized(
-                "No se pudo registrar \(config.quickTerminalHotkey) para la terminal rápida. "
-                    + "Otra app lo usa o la combinación no es válida. Cámbialo en Ajustes → Atajos.",
-                "Could not register \(config.quickTerminalHotkey) for the quick terminal. "
-                    + "Another app uses it or the combination is not valid. Change it in Settings → Shortcuts."
-            )
+            alert.messageText = localized("Global shortcut unavailable")
+            alert.informativeText = localized("Could not register %@ for the quick terminal. Another app uses it or the combination is not valid. Change it in Settings → Shortcuts.", config.quickTerminalHotkey)
             alert.runModal()
         }
     }
@@ -388,20 +383,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
-        panel.message = localized(
-            "Elige temas de iTerm2 (.itermcolors), Ghostty, base16 (.yaml) o Fleck (.json).",
-            "Choose iTerm2 (.itermcolors), Ghostty, base16 (.yaml) or Fleck (.json) themes."
-        )
+        panel.message = localized("Choose iTerm2 (.itermcolors), Ghostty, base16 (.yaml) or Fleck (.json) themes.")
         guard panel.runModal() == .OK else { return }
         let imported = panel.urls.compactMap(ThemeImporter.importTheme)
         guard let last = imported.last else {
             let alert = NSAlert()
             alert.alertStyle = .warning
-            alert.messageText = localized("No se pudo importar el tema", "Could not import the theme")
-            alert.informativeText = localized(
-                "El archivo no tiene fondo, texto y 16 colores ANSI en un formato reconocido.",
-                "The file does not have a background, a foreground and 16 ANSI colors in a known format."
-            )
+            alert.messageText = localized("Could not import the theme")
+            alert.informativeText = localized("The file does not have a background, a foreground and 16 ANSI colors in a known format.")
             alert.runModal()
             return
         }
@@ -556,11 +545,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let items = sshItems(for: controller)
         guard !items.isEmpty else {
             let alert = NSAlert()
-            alert.messageText = localized("No hay hosts en ~/.ssh/config", "No hosts in ~/.ssh/config")
-            alert.informativeText = localized(
-                "Añade entradas Host a ~/.ssh/config para verlas aquí.",
-                "Add Host entries to ~/.ssh/config to see them here."
-            )
+            alert.messageText = localized("No hosts in ~/.ssh/config")
+            alert.informativeText = localized("Add Host entries to ~/.ssh/config to see them here.")
             alert.runModal()
             return
         }
@@ -568,19 +554,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func toggleItems() -> [PaletteItem] {
-        let toggles: [(String, String, WritableKeyPath<Config, Bool>)] = [
-            ("Seguir tema claro/oscuro del sistema", "Follow system light/dark theme", \.followSystemAppearance),
-            ("Copiar al seleccionar", "Copy on select", \.copyOnSelect),
-            ("Entrada de teclado segura", "Secure keyboard entry", \.secureKeyboardEntry),
-            ("Permitir que los programas lean el portapapeles", "Let programs read the clipboard", \.clipboardRead),
-            ("Notificaciones de programas", "Notifications from programs", \.programNotifications),
-            ("Renderizado por GPU (Metal)", "GPU rendering (Metal)", \.gpuRendering),
-            ("Ocultar terminal rápida al perder el foco", "Hide quick terminal when it loses focus", \.quickTerminalAutohide),
-            ("Clic mueve el cursor", "Click moves the cursor", \.clickMovesCursor),
+        let toggles: [(String, WritableKeyPath<Config, Bool>)] = [
+            (localized("Follow system light/dark theme"), \.followSystemAppearance),
+            (localized("Copy on select"), \.copyOnSelect),
+            (localized("Secure keyboard entry"), \.secureKeyboardEntry),
+            (localized("Let programs read the clipboard"), \.clipboardRead),
+            (localized("Notifications from programs"), \.programNotifications),
+            (localized("GPU rendering (Metal)"), \.gpuRendering),
+            (localized("Hide quick terminal when it loses focus"), \.quickTerminalAutohide),
+            (localized("Click moves the cursor"), \.clickMovesCursor),
         ]
-        return toggles.map { spanish, english, keyPath in
-            let state = config[keyPath: keyPath] ? localized("activado", "on") : localized("desactivado", "off")
-            return PaletteItem(title: localized("Alternar: \(spanish)", "Toggle: \(english)"), detail: state, symbol: "switch.2") { [weak self] in
+        return toggles.map { title, keyPath in
+            let state = config[keyPath: keyPath] ? localized("on") : localized("off")
+            return PaletteItem(title: localized("Toggle: %@", title), detail: state, symbol: "switch.2") { [weak self] in
                 self?.updateConfig { $0[keyPath: keyPath].toggle() }
             }
         }
@@ -601,7 +587,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             })
         }
         for theme in Config.allThemes {
-            items.append(PaletteItem(title: localized("Tema: \(theme.name)", "Theme: \(theme.name)"), detail: "", symbol: "paintpalette") { [weak self] in
+            items.append(PaletteItem(title: localized("Theme: %@", theme.name), detail: "", symbol: "paintpalette") { [weak self] in
                 self?.updateConfig { config in
                     config.apply(theme)
                     if config.followSystemAppearance {
@@ -612,7 +598,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         for profile in config.profiles {
             items.append(PaletteItem(
-                title: localized("Nueva pestaña con perfil: \(profile.name)", "New tab with profile: \(profile.name)"),
+                title: localized("New tab with profile: %@", profile.name),
                 detail: profile.command ?? "",
                 symbol: "person.crop.rectangle"
             ) { [weak self] in
@@ -626,7 +612,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 )
             })
             items.append(PaletteItem(
-                title: localized("Perfil de esta pestaña: \(profile.name)", "Profile for this tab: \(profile.name)"),
+                title: localized("Profile for this tab: %@", profile.name),
                 detail: "",
                 symbol: "person.crop.rectangle"
             ) {
@@ -634,40 +620,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             })
         }
         if controller?.profileName != nil {
-            items.append(PaletteItem(title: localized("Perfil de esta pestaña: ninguno", "Profile for this tab: none"), detail: "", symbol: "person.crop.rectangle") {
+            items.append(PaletteItem(title: localized("Profile for this tab: none"), detail: "", symbol: "person.crop.rectangle") {
                 controller?.setProfile(named: nil, manual: false)
                 controller?.applyAutomaticProfile()
             })
         }
         items.append(contentsOf: toggleItems())
         for name in TabColor.names {
-            let title = "\(localized("Color de pestaña", "Tab color")): \(TabColor.displayName(of: name))"
+            let title = "\(localized("Tab color")): \(TabColor.displayName(of: name))"
             items.append(PaletteItem(title: title, detail: "", symbol: "circle.fill") {
                 controller?.setTabColor(named: name)
             })
         }
-        items.append(PaletteItem(title: localized("Color de pestaña: ninguno", "Tab color: none"), detail: "", symbol: "circle") {
+        items.append(PaletteItem(title: localized("Tab color: none"), detail: "", symbol: "circle") {
             controller?.setTabColor(named: nil)
         })
 
         for candidate in controllers where !candidate.isQuickTerminal {
             let title = candidate.title
             let detail = candidate.activePane?.currentDirectory ?? ""
-            items.append(PaletteItem(title: localized("Ir a pestaña: \(title)", "Go to tab: \(title)"), detail: detail, symbol: "macwindow") {
+            items.append(PaletteItem(title: localized("Go to tab: %@", title), detail: detail, symbol: "macwindow") {
                 candidate.activate()
             })
         }
 
         for directory in recentDirectories() {
             let name = (directory as NSString).lastPathComponent
-            items.append(PaletteItem(title: localized("Ir a carpeta: \(name)", "Go to folder: \(name)"), detail: directory, symbol: "folder") {
+            items.append(PaletteItem(title: localized("Go to folder: %@", name), detail: directory, symbol: "folder") {
                 let quoted = "'" + directory.replacingOccurrences(of: "'", with: "'\\''") + "'"
                 controller?.activePane?.runCommand("cd \(quoted)")
             })
         }
         items.append(contentsOf: sshItems(for: controller))
         for command in ShellHistory.recent() {
-            items.append(PaletteItem(title: command, detail: localized("historial", "history"), symbol: "clock.arrow.circlepath") {
+            items.append(PaletteItem(title: command, detail: localized("history"), symbol: "clock.arrow.circlepath") {
                 controller?.activePane?.insertText(command)
             })
         }
@@ -757,13 +743,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             guard !pendingConfirmations.contains(command) else { return }
             let alert = NSAlert()
             alert.alertStyle = .warning
-            alert.messageText = localized("¿Ejecutar este comando?", "Run this command?")
-            alert.informativeText = localized(
-                "Un enlace abierto fuera de Fleck quiere ejecutar:\n\n\(command)",
-                "A link opened outside Fleck wants to run:\n\n\(command)"
-            )
-            alert.addButton(withTitle: localized("Cancelar", "Cancel"))
-            alert.addButton(withTitle: localized("Ejecutar", "Run"))
+            alert.messageText = localized("Run this command?")
+            alert.informativeText = localized("A link opened outside Fleck wants to run:\n\n%@", command)
+            alert.addButton(withTitle: localized("Cancel"))
+            alert.addButton(withTitle: localized("Run"))
             pendingConfirmations.insert(command)
             let response = alert.runModal()
             pendingConfirmations.remove(command)
@@ -890,8 +873,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private func showConfigProblem(_ problem: String) {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = localized("Problema en config.json", "Problem in config.json")
-        alert.informativeText = localized("\(problem)\n\nSe usan los valores por defecto donde aplica.\n\(Config.fileURL.path)", "\(problem)\n\nDefaults are used where applicable.\n\(Config.fileURL.path)")
+        alert.messageText = localized("Problem in config.json")
+        alert.informativeText = localized("%1$@\n\nDefaults are used where applicable.\n%2$@", problem, Config.fileURL.path)
         alert.runModal()
     }
 

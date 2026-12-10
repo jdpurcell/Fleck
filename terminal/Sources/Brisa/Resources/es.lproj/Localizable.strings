@@ -1,0 +1,733 @@
+/* Spanish translations. Format placeholders may be reordered with %1$@, %2$@, etc. */
+
+/* AppDelegate.swift */
+"%1$@\n\nDefaults are used where applicable.\n%2$@" = "%1$@\n\nSe usan los valores por defecto donde aplica.\n%2$@";
+
+/* SettingsWindow.swift */
+"%1$@ is assigned to “%2$@”. Using it for “%3$@” will remove it from “%2$@”." = "%1$@ está asignado a «%2$@». Usarlo para «%3$@» lo quitará de «%2$@».";
+
+/* Config.swift */
+"%1$@ must be one of: %2$@." = "%1$@ debe ser uno de: %2$@.";
+
+/* WindowFeatures.swift */
+"%ld commands are running" = "Hay %ld comandos en ejecución";
+
+/* AppDelegate.swift */
+"A link opened outside Fleck wants to run:\n\n%@" = "Un enlace abierto fuera de Fleck quiere ejecutar:\n\n%@";
+
+/* MainMenu.swift */
+"About Fleck" = "Acerca de Fleck";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Actual Size" = "Tamaño original";
+
+/* AppDelegate.swift */
+"Add Host entries to ~/.ssh/config to see them here." = "Añade entradas Host a ~/.ssh/config para verlas aquí.";
+
+/* SettingsWindow.swift */
+"Add Snippet" = "Añadir snippet";
+
+/* SettingsWindow.swift */
+"After %ld s" = "Después de %ld s";
+
+/* SettingsWindow.swift */
+"Also restore the screen text" = "Restaurar también el texto de pantalla";
+
+/* SettingsWindow.swift */
+"Always show tab bar" = "Mostrar siempre la barra de pestañas";
+
+/* SettingsWindow.swift */
+"Animate" = "Animar";
+
+/* SettingsWindow.swift */
+"Appearance" = "Apariencia";
+
+/* SettingsWindow.swift */
+"Automatic" = "Automático";
+
+/* SettingsWindow.swift */
+"Background" = "Fondo";
+
+/* SettingsWindow.swift */
+"Background opacity" = "Opacidad del fondo";
+
+/* SettingsWindow.swift */
+"Bar" = "Barra";
+
+/* SettingsWindow.swift */
+"Behavior" = "Comportamiento";
+
+/* SettingsWindow.swift */
+"Bell" = "Campana";
+
+/* SettingsWindow.swift */
+"Blinks" = "Parpadea";
+
+/* SettingsWindow.swift */
+"Block" = "Bloque";
+
+/* SettingsWindow.swift */
+"Both" = "Ambas";
+
+/* SettingsWindow.swift */
+"Bottom" = "Abajo";
+
+/* AppDelegate.swift, BrisaTerminalView.swift, SettingsWindow.swift, WindowFeatures.swift */
+"Cancel" = "Cancelar";
+
+/* SettingsWindow.swift */
+"Check for Updates" = "Buscar actualizaciones";
+
+/* MainMenu.swift */
+"Check for Updates…" = "Buscar actualizaciones…";
+
+/* SettingsWindow.swift */
+"Check for new versions once a day" = "Buscar versiones nuevas una vez al día";
+
+/* AppDelegate.swift */
+"Choose iTerm2 (.itermcolors), Ghostty, base16 (.yaml) or Fleck (.json) themes." = "Elige temas de iTerm2 (.itermcolors), Ghostty, base16 (.yaml) o Fleck (.json).";
+
+/* MainMenu.swift, TerminalTabController.swift */
+"Clear" = "Limpiar";
+
+/* SettingsWindow.swift */
+"Clear Screen" = "Limpiar pantalla";
+
+/* SettingsWindow.swift */
+"Click a shortcut and press the new combination. Esc cancels. Delete clears the shortcut. Text editing shortcuts are changed in config.json." = "Clic en un atajo y presiona la combinación nueva. Esc cancela. Borrar elimina el atajo. Los atajos de edición de texto se cambian en config.json.";
+
+/* AppDelegate.swift, SettingsWindow.swift */
+"Click moves the cursor" = "Clic mueve el cursor";
+
+/* WindowFeatures.swift */
+"Close" = "Cerrar";
+
+/* TerminalWindowController.swift */
+"Close Other Tabs" = "Cerrar otras pestañas";
+
+/* MainMenu.swift, SettingsWindow.swift, TerminalTabController.swift */
+"Close Pane" = "Cerrar panel";
+
+/* MainMenu.swift, SettingsWindow.swift, TerminalWindowController.swift */
+"Close Tab" = "Cerrar pestaña";
+
+/* SettingsWindow.swift */
+"Closing" = "Cierre";
+
+/* WindowFeatures.swift */
+"Closing will stop them." = "Cerrar los detiene.";
+
+/* SettingsWindow.swift */
+"Command" = "Comando";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Command Palette" = "Paleta de comandos";
+
+/* Notifier.swift */
+"Command failed (code %ld)" = "Comando falló (código %ld)";
+
+/* Pane.swift */
+"Command failed, code %ld" = "Comando falló, código %ld";
+
+/* Notifier.swift, Pane.swift */
+"Command finished" = "Comando terminado";
+
+/* SettingsWindow.swift */
+"Command line" = "Línea de comando";
+
+/* SettingsWindow.swift */
+"Completion style" = "Estilo de completado";
+
+/* SettingsWindow.swift */
+"Confirm before closing while a command is running" = "Confirmar al cerrar con un comando en ejecución";
+
+/* SettingsWindow.swift */
+"Confirm before pasting multiple lines, sudo or rm" = "Confirmar al pegar varias líneas, sudo o rm";
+
+/* BrisaTerminalView.swift, MainMenu.swift, SettingsWindow.swift */
+"Copy" = "Copiar";
+
+/* BrisaTerminalView.swift */
+"Copy Command" = "Copiar comando";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Copy Last Command" = "Copiar último comando";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Copy Last Command Output" = "Copiar salida del último comando";
+
+/* BrisaTerminalView.swift */
+"Copy Link" = "Copiar enlace";
+
+/* BrisaTerminalView.swift */
+"Copy Output" = "Copiar salida";
+
+/* AppDelegate.swift, SettingsWindow.swift */
+"Copy on select" = "Copiar al seleccionar";
+
+/* Services.swift */
+"Could not check the latest version." = "No se pudo consultar la última versión.";
+
+/* AppDelegate.swift */
+"Could not import the theme" = "No se pudo importar el tema";
+
+/* AppDelegate.swift */
+"Could not register %@ for the quick terminal. Another app uses it or the combination is not valid. Change it in Settings → Shortcuts." = "No se pudo registrar %@ para la terminal rápida. Otra app lo usa o la combinación no es válida. Cámbialo en Ajustes → Atajos.";
+
+/* SettingsWindow.swift */
+"Custom" = "Personalizado";
+
+/* SettingsWindow.swift */
+"Custom Shortcut" = "Atajo personalizado";
+
+/* SettingsWindow.swift */
+"Dark theme" = "Tema oscuro";
+
+/* SettingsWindow.swift */
+"Delete Snippet" = "Eliminar snippet";
+
+/* TerminalWindowController.swift */
+"Drag to resize. Double-click to reset." = "Arrastra para ajustar el ancho. Doble clic para restablecer.";
+
+/* MainMenu.swift */
+"Edit" = "Edición";
+
+/* SettingsWindow.swift */
+"Editor for file:line" = "Editor para archivo:línea";
+
+/* SettingsWindow.swift */
+"Family" = "Familia";
+
+/* SettingsWindow.swift */
+"Find" = "Buscar";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Find Next" = "Buscar siguiente";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Find Previous" = "Buscar anterior";
+
+/* MainMenu.swift, TerminalTabController.swift */
+"Find…" = "Buscar…";
+
+/* SettingsWindow.swift */
+"Flash" = "Destello";
+
+/* Services.swift */
+"Fleck %@ is available" = "Fleck %@ está disponible";
+
+/* Services.swift */
+"Fleck %@ is the latest version." = "Fleck %@ es la última versión.";
+
+/* SettingsWindow.swift */
+"Follow system light/dark" = "Seguir claro/oscuro del sistema";
+
+/* AppDelegate.swift */
+"Follow system light/dark theme" = "Seguir tema claro/oscuro del sistema";
+
+/* SettingsWindow.swift */
+"Font" = "Fuente";
+
+/* Config.swift */
+"Font not found: %@" = "Fuente no encontrada: %@";
+
+/* AppDelegate.swift */
+"GPU rendering (Metal)" = "Renderizado por GPU (Metal)";
+
+/* SettingsWindow.swift */
+"GPU rendering (Metal, experimental)" = "Renderizado por GPU (Metal, experimental)";
+
+/* AppDelegate.swift */
+"Global shortcut unavailable" = "Atajo global no disponible";
+
+/* AppDelegate.swift */
+"Go to folder: %@" = "Ir a carpeta: %@";
+
+/* AppDelegate.swift */
+"Go to tab: %@" = "Ir a pestaña: %@";
+
+/* MainMenu.swift */
+"Hide Fleck" = "Ocultar Fleck";
+
+/* MainMenu.swift */
+"Hide Others" = "Ocultar otros";
+
+/* AppDelegate.swift */
+"Hide quick terminal when it loses focus" = "Ocultar terminal rápida al perder el foco";
+
+/* SettingsWindow.swift */
+"Hide when it loses focus" = "Ocultar al perder el foco";
+
+/* SettingsWindow.swift */
+"Import Theme" = "Importar tema";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Import Theme…" = "Importar tema…";
+
+/* SettingsWindow.swift */
+"Interface language" = "Idioma de la interfaz";
+
+/* BrisaTerminalView.swift */
+"It contains a deletion with rm." = "Contiene un borrado con rm.";
+
+/* BrisaTerminalView.swift */
+"It contains control characters." = "Contiene caracteres de control.";
+
+/* BrisaTerminalView.swift */
+"It contains sudo." = "Contiene sudo.";
+
+/* BrisaTerminalView.swift */
+"It has %ld lines; each line break can run a command." = "Tiene %ld líneas; cada salto de línea puede ejecutar un comando.";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Jump to Next Command" = "Ir al comando siguiente";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Jump to Previous Command" = "Ir al comando anterior";
+
+/* SettingsWindow.swift */
+"Language" = "Idioma";
+
+/* SettingsWindow.swift */
+"Last Tab" = "Última pestaña";
+
+/* Services.swift */
+"Later" = "Más tarde";
+
+/* WindowFeatures.swift */
+"Leave it empty to go back to the folder name." = "Déjalo vacío para volver al nombre de la carpeta.";
+
+/* SettingsWindow.swift */
+"Left" = "Izquierda";
+
+/* SettingsWindow.swift */
+"Left Option" = "Option izquierda";
+
+/* AppDelegate.swift */
+"Let programs read the clipboard" = "Permitir que los programas lean el portapapeles";
+
+/* SettingsWindow.swift */
+"Let programs read the clipboard (OSC 52)" = "Permitir que los programas lean el portapapeles (OSC 52)";
+
+/* SettingsWindow.swift */
+"Light theme" = "Tema claro";
+
+/* SettingsWindow.swift */
+"Main" = "Principal";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Make Text Bigger" = "Aumentar texto";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Make Text Smaller" = "Reducir texto";
+
+/* MainMenu.swift */
+"Minimize" = "Minimizar";
+
+/* SettingsWindow.swift */
+"Move Divider Down" = "Mover división abajo";
+
+/* SettingsWindow.swift */
+"Move Divider Left" = "Mover división a la izquierda";
+
+/* SettingsWindow.swift */
+"Move Divider Right" = "Mover división a la derecha";
+
+/* SettingsWindow.swift */
+"Move Divider Up" = "Mover división arriba";
+
+/* SettingsWindow.swift */
+"Name" = "Nombre";
+
+/* SettingsWindow.swift */
+"New SSH Tab" = "Nueva pestaña SSH";
+
+/* MainMenu.swift */
+"New SSH Tab…" = "Nueva pestaña SSH…";
+
+/* MainMenu.swift, SettingsWindow.swift, TerminalWindowController.swift */
+"New Tab" = "Nueva pestaña";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"New Window" = "Nueva ventana";
+
+/* AppDelegate.swift */
+"New tab with profile: %@" = "Nueva pestaña con perfil: %@";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Next Pane" = "Panel siguiente";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Next Tab" = "Pestaña siguiente";
+
+/* CompletionPopup.swift */
+"No completions" = "Sin coincidencias";
+
+/* AppDelegate.swift */
+"No hosts in ~/.ssh/config" = "No hay hosts en ~/.ssh/config";
+
+/* CommandPalette.swift */
+"No matches" = "Sin coincidencias";
+
+/* QuickTerminalSettingsTests.swift, SettingsWindow.swift */
+"No shortcut" = "Sin atajo";
+
+/* SettingsWindow.swift */
+"None" = "Ninguna";
+
+/* SettingsWindow.swift */
+"Notifications" = "Notificaciones";
+
+/* AppDelegate.swift */
+"Notifications from programs" = "Notificaciones de programas";
+
+/* SettingsWindow.swift */
+"Notify when a long command finishes" = "Avisar cuando termina un comando largo";
+
+/* SettingsWindow.swift */
+"Off" = "No";
+
+/* BrisaTerminalView.swift */
+"Open Link" = "Abrir enlace";
+
+/* BrisaTerminalView.swift */
+"Open Path" = "Abrir ruta";
+
+/* SettingsWindow.swift */
+"Open Settings" = "Abrir ajustes";
+
+/* SettingsWindow.swift */
+"Open config.json" = "Abrir config.json";
+
+/* SettingsWindow.swift */
+"Option as Meta" = "Option como Meta";
+
+/* SettingsWindow.swift */
+"Padding: %ld pt" = "Margen interior: %ld pt";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Pane Above" = "Panel de arriba";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Pane Below" = "Panel de abajo";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Pane on the Left" = "Panel de la izquierda";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Pane on the Right" = "Panel de la derecha";
+
+/* BrisaTerminalView.swift, MainMenu.swift, SettingsWindow.swift */
+"Paste" = "Pegar";
+
+/* BrisaTerminalView.swift */
+"Paste this text?" = "¿Pegar este texto?";
+
+/* SettingsWindow.swift */
+"Popup" = "Ventana emergente";
+
+/* SettingsWindow.swift */
+"Position" = "Posición";
+
+/* SettingsWindow.swift */
+"Press keys…" = "Presiona teclas…";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Previous Pane" = "Panel anterior";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Previous Tab" = "Pestaña anterior";
+
+/* AppDelegate.swift */
+"Problem in config.json" = "Problema en config.json";
+
+/* AppDelegate.swift */
+"Profile for this tab: %@" = "Perfil de esta pestaña: %@";
+
+/* AppDelegate.swift */
+"Profile for this tab: none" = "Perfil de esta pestaña: ninguno";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Quick Terminal" = "Terminal rápida";
+
+/* SettingsWindow.swift */
+"Quick Terminal (global)" = "Terminal rápida (global)";
+
+/* MainMenu.swift */
+"Quit Fleck" = "Salir de Fleck";
+
+/* SettingsWindow.swift */
+"Quit when the last window closes" = "Salir al cerrar la última ventana";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Reload Settings" = "Recargar ajustes";
+
+/* SettingsWindow.swift */
+"Rename Tab" = "Renombrar pestaña";
+
+/* MainMenu.swift, TerminalTabsTests.swift, TerminalWindowController.swift */
+"Rename Tab…" = "Renombrar pestaña…";
+
+/* SettingsWindow.swift */
+"Replace Shortcut" = "Reemplazar atajo";
+
+/* SettingsWindow.swift */
+"Replace shortcut?" = "¿Reemplazar el atajo?";
+
+/* SettingsWindow.swift */
+"Reset Shortcuts" = "Restablecer atajos";
+
+/* SettingsWindow.swift */
+"Restore tabs and folders on launch" = "Restaurar pestañas y carpetas al abrir";
+
+/* SettingsWindow.swift */
+"Right" = "Derecha";
+
+/* SettingsWindow.swift */
+"Right Option" = "Option derecha";
+
+/* AppDelegate.swift */
+"Run" = "Ejecutar";
+
+/* BrisaTerminalView.swift */
+"Run Again" = "Volver a ejecutar";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Run Last Command Again" = "Repetir último comando";
+
+/* AppDelegate.swift */
+"Run this command?" = "¿Ejecutar este comando?";
+
+/* SettingsWindow.swift */
+"Run when inserted" = "Ejecutar al insertar";
+
+/* WindowFeatures.swift */
+"Save" = "Guardar";
+
+/* SettingsWindow.swift */
+"Saved lines: %ld" = "Líneas guardadas: %ld";
+
+/* SettingsWindow.swift */
+"Screen" = "Pantalla";
+
+/* SettingsWindow.swift */
+"Scrollback" = "Historial de pantalla";
+
+/* CommandPalette.swift */
+"Search actions, themes, folders, hosts or history" = "Buscar acción, tema, carpeta, host o historial";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Secure Keyboard Entry" = "Entrada de teclado segura";
+
+/* AppDelegate.swift, SettingsWindow.swift */
+"Secure keyboard entry" = "Entrada de teclado segura";
+
+/* SettingsWindow.swift */
+"Security" = "Seguridad";
+
+/* BrisaTerminalView.swift, MainMenu.swift, SettingsWindow.swift */
+"Select All" = "Seleccionar todo";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Select Last Command Output" = "Seleccionar salida del último comando";
+
+/* BrisaTerminalView.swift */
+"Select Output" = "Seleccionar salida";
+
+/* SettingsWindow.swift */
+"Selection" = "Selección";
+
+/* SettingsWindow.swift */
+"Session" = "Sesión";
+
+/* SettingsWindow.swift */
+"Settings" = "Ajustes";
+
+/* MainMenu.swift */
+"Settings…" = "Ajustes…";
+
+/* SettingsWindow.swift */
+"Shape" = "Forma";
+
+/* Config.swift */
+"Shortcut %@: the value must be text." = "Atajo %@: el valor debe ser texto.";
+
+/* Config.swift */
+"Shortcut %@: unrecognized combination." = "Atajo %@: combinación no reconocida.";
+
+/* SettingsWindow.swift */
+"Shortcuts" = "Atajos";
+
+/* SettingsWindow.swift */
+"Show Completions" = "Mostrar completados";
+
+/* SettingsWindow.swift */
+"Show full directory paths in tabs" = "Mostrar rutas completas en las pestañas";
+
+/* SettingsWindow.swift */
+"Show notifications sent by programs" = "Mostrar avisos que envían los programas";
+
+/* SettingsWindow.swift */
+"Size" = "Tamaño";
+
+/* SettingsWindow.swift */
+"Size: %ld pt" = "Tamaño: %ld pt";
+
+/* Services.swift */
+"Skip This Version" = "Omitir esta versión";
+
+/* SettingsWindow.swift */
+"Snippet name" = "Nombre del snippet";
+
+/* SettingsWindow.swift */
+"Snippet: %@" = "Snippet: %@";
+
+/* SettingsWindow.swift */
+"Snippets appear in the command palette. For a shortcut, use \"snippet:Name\" in keys of config.json." = "Los snippets aparecen en la paleta de comandos. Para un atajo, usa \"snippet:Nombre\" en keys de config.json.";
+
+/* SettingsWindow.swift */
+"Sound" = "Sonido";
+
+/* SettingsWindow.swift */
+"Sound and flash" = "Sonido y destello";
+
+/* MainMenu.swift, SettingsWindow.swift, TerminalTabController.swift */
+"Split Down" = "Dividir abajo";
+
+/* MainMenu.swift, SettingsWindow.swift, TerminalTabController.swift */
+"Split Right" = "Dividir a la derecha";
+
+/* SettingsWindow.swift */
+"System" = "Sistema";
+
+/* SettingsWindow.swift */
+"System (SF Mono)" = "Sistema (SF Mono)";
+
+/* SettingsWindow.swift */
+"Tab %ld" = "Pestaña %ld";
+
+/* MainMenu.swift, TerminalWindowController.swift */
+"Tab Color" = "Color de pestaña";
+
+/* AppDelegate.swift */
+"Tab color" = "Color de pestaña";
+
+/* AppDelegate.swift */
+"Tab color: none" = "Color de pestaña: ninguno";
+
+/* WindowFeatures.swift */
+"Tab name" = "Nombre de la pestaña";
+
+/* TerminalWindowController.swift */
+"Tab sidebar width" = "Ancho de las pestañas";
+
+/* BrisaTerminalView.swift */
+"Terminal" = "Terminal";
+
+/* SettingsWindow.swift */
+"Text" = "Texto";
+
+/* AppDelegate.swift */
+"The file does not have a background, a foreground and 16 ANSI colors in a known format." = "El archivo no tiene fondo, texto y 16 colores ANSI en un formato reconocido.";
+
+/* Config.swift */
+"The file must contain a JSON object." = "El archivo debe contener un objeto JSON.";
+
+/* SettingsWindow.swift */
+"Theme" = "Tema";
+
+/* AppDelegate.swift */
+"Theme: %@" = "Tema: %@";
+
+/* Services.swift */
+"This build has no version." = "Esta compilación no tiene versión.";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Toggle Full Screen" = "Pantalla completa";
+
+/* AppDelegate.swift */
+"Toggle: %@" = "Alternar: %@";
+
+/* SettingsWindow.swift */
+"Top" = "Arriba";
+
+/* MainMenu.swift, SettingsWindow.swift, TerminalTabController.swift */
+"Type in All Panes" = "Escribir en todos los paneles";
+
+/* SettingsWindow.swift */
+"Underline" = "Subrayado";
+
+/* Services.swift, SettingsWindow.swift */
+"Updates" = "Actualizaciones";
+
+/* SettingsWindow.swift */
+"Vertical tabs" = "Pestañas verticales";
+
+/* MainMenu.swift */
+"View" = "Vista";
+
+/* Services.swift */
+"View Download" = "Ver descarga";
+
+/* SettingsWindow.swift */
+"Where the pointer is" = "Donde está el puntero";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Window" = "Ventana";
+
+/* Services.swift */
+"You have version %@." = "Tienes la versión %@.";
+
+/* MainMenu.swift, SettingsWindow.swift */
+"Zoom Pane" = "Maximizar panel";
+
+/* Pane.swift */
+"a command" = "un comando";
+
+/* WindowFeatures.swift */
+"amber" = "ámbar";
+
+/* WindowFeatures.swift */
+"blue" = "azul";
+
+/* Config.swift */
+"cursor_shape must be bar, block or underline." = "cursor_shape debe ser bar, block o underline.";
+
+/* SettingsWindow.swift */
+"e.g. git status" = "p. ej., git status";
+
+/* WindowFeatures.swift */
+"green" = "verde";
+
+/* AppDelegate.swift */
+"history" = "historial";
+
+/* AppDelegate.swift */
+"off" = "desactivado";
+
+/* AppDelegate.swift */
+"on" = "activado";
+
+/* WindowFeatures.swift */
+"purple" = "morado";
+
+/* WindowFeatures.swift */
+"red" = "rojo";
+
+/* BrisaTerminalView.swift */
+"session restored" = "sesión restaurada";
+
+/* Config.swift */
+"shell is not an executable: %@" = "shell no es un ejecutable: %@";
+
+/* Config.swift */
+"theme.ansi needs 16 hexadecimal colors." = "theme.ansi necesita 16 colores hexadecimales.";
+
+/* Config.swift */
+"language must be one of: %@." = "language debe ser uno de: %@.";
+
+/* SettingsWindow.swift */
+"Snippets" = "Snippets";
+
+/* SettingsWindow.swift */
+"Cursor" = "Cursor";

@@ -23,8 +23,8 @@ _brisa_git_parse() {
   branch=${branch%%...*}
   branch=${branch%% \[*}
   if [[ $branch == 'HEAD (no branch)' ]]; then
-    branch='detached HEAD'
-    [[ ${FLECK_LANGUAGE:-en} == es ]] && branch='HEAD suelto'
+    _fleck_message 'detached HEAD'
+    branch=$REPLY
   fi
   _brisa_git_branch=$branch
 

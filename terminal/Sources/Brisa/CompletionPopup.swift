@@ -174,7 +174,7 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         let cell = NSTableCellView()
         let label = NSTextField(labelWithString: items.isEmpty
-            ? localized("Sin coincidencias", "No completions") : items[row].label)
+            ? localized("No completions") : items[row].label)
         label.font = labelFont
         label.lineBreakMode = .byTruncatingMiddle
         label.textColor = items.isEmpty ? .secondaryLabelColor : .labelColor

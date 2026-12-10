@@ -31,11 +31,10 @@ _brisa_history_render() {
       listing+="  $line"
     fi
   done
-  local history_label=history no_matches="no matches"
-  if [[ ${FLECK_LANGUAGE:-en} == es ]]; then
-    history_label=historial
-    no_matches="sin coincidencias"
-  fi
+  _fleck_message 'history'
+  local history_label=$REPLY
+  _fleck_message 'no matches'
+  local no_matches=$REPLY
   (( $#reply == 0 )) && listing=$'\n'"  $no_matches"
 
   PREDISPLAY="$history_label ($#reply) › "

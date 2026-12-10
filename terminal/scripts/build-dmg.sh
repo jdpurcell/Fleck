@@ -94,7 +94,7 @@ APPLESCRIPT
   watchdog_pid=
 
   if [[ $styled == 0 && $layout == finder ]]; then
-    echo "no se pudo dar formato a la ventana del DMG: permite que esta terminal controle Finder en Ajustes del Sistema > Privacidad y seguridad > Automatización" >&2
+    echo "Could not style the DMG window: allow this terminal to control Finder in System Settings > Privacy & Security > Automation" >&2
     exit 1
   fi
 
@@ -133,19 +133,19 @@ if [[ $layout == plain ]]; then
 fi
 
 if [[ ${BRISA_SKIP_NOTARIZE:-0} == 1 ]]; then
-  echo "sin firmar ni notarizar: $dmg"
+  echo "Not signed or notarized: $dmg"
   exit 0
 fi
 
 identity=$(security find-identity -v -p codesigning 2>/dev/null \
   | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)
 if [[ -z $identity ]]; then
-  echo "falta certificado Developer ID Application" >&2
+  echo "Missing Developer ID Application certificate" >&2
   exit 1
 fi
 codesign --force --timestamp --sign $identity $dmg
 
-echo "enviando DMG a notarizar…"
+echo "Submitting DMG for notarization…"
 xcrun notarytool submit $dmg --keychain-profile $notary_profile --wait
 xcrun stapler staple $dmg
 spctl -a -t open --context context:primary-signature -vv $dmg

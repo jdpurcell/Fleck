@@ -22,8 +22,6 @@
 
 A lightweight terminal for macOS, written in Swift on top of [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). It ships with what you would normally install separately: Warp-style line editing, autosuggestions, syntax highlighting, a git-aware prompt and history search. It installs nothing on your system and never touches your `.zshrc`.
 
-The app's interface is in Spanish and English.
-
 ## Requirements
 
 - macOS 13 or later, Apple Silicon or Intel
@@ -78,7 +76,7 @@ Fleck checks for new versions once a day; turn that off with `check_for_updates`
 
 - Four built-in themes (Bruma, Tinta, Grafito, Papel). Follow the system light/dark mode with one theme for each.
 - Import themes from iTerm2 (`.itermcolors`), Ghostty and base16; they are kept in `~/.config/fleck/themes/`.
-- Settings (Cmd+,) for theme, the 16 ANSI colors, font, cursor, opacity, shortcuts, snippets and interface language (Spanish or English). Everything is saved to `~/.config/fleck/config.json`, which reloads by itself when you edit it.
+- Settings (Cmd+,) for theme, the 16 ANSI colors, font, cursor, opacity, shortcuts, snippets and interface language. Everything is saved to `~/.config/fleck/config.json`, which reloads by itself when you edit it.
 - Profiles give a tab its own theme, font, start command and folder, chosen by hand or applied when you enter a folder.
 - Snippets are saved commands you run from the palette or bind to a shortcut.
 - Option as Meta, copy on select, bell style and optional GPU rendering with Metal (experimental).

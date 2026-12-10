@@ -49,7 +49,7 @@ final class QuickTerminalSettingsTests: XCTestCase {
         XCTAssertNil(model.config.bindings["ctrl+opt+x"])
         model.clearShortcut(for: global)
         XCTAssertEqual(model.config.quickTerminalHotkey, "")
-        XCTAssertEqual(model.chordLabel(for: global), localized("Sin atajo", "No shortcut"))
+        XCTAssertEqual(model.chordLabel(for: global), localized("No shortcut"))
         XCTAssertEqual(model.config.firstChord(for: "toggle_quick_terminal"), "shift+cmd+space")
         XCTAssertTrue(model.config.quitOnLastWindowClose)
     }

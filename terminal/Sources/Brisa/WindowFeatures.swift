@@ -1,6 +1,7 @@
 import AppKit
 
 enum TabColor {
+    // Persisted session identifiers; display names are localized separately.
     static let names = ["rojo", "ámbar", "verde", "azul", "morado"]
 
     static func color(named name: String?) -> NSColor? {
@@ -16,11 +17,11 @@ enum TabColor {
 
     static func displayName(of name: String) -> String {
         switch name {
-        case "rojo": return localized("rojo", "red")
-        case "ámbar": return localized("ámbar", "amber")
-        case "verde": return localized("verde", "green")
-        case "azul": return localized("azul", "blue")
-        case "morado": return localized("morado", "purple")
+        case "rojo": return localized("red")
+        case "ámbar": return localized("amber")
+        case "verde": return localized("green")
+        case "azul": return localized("blue")
+        case "morado": return localized("purple")
         default: return name
         }
     }
@@ -31,15 +32,11 @@ enum CloseConfirmation {
         guard !commands.isEmpty else { return true }
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = commands.count == 1
-            ? localized("Hay un comando en ejecución", "A command is running")
-            : localized("Hay \(commands.count) comandos en ejecución", "\(commands.count) commands are running")
+        alert.messageText = localized("%ld commands are running", commands.count)
         alert.informativeText = commands.prefix(6).joined(separator: "\n") + "\n\n"
-            + (commands.count == 1
-                ? localized("Cerrar lo detiene.", "Closing will stop it.")
-                : localized("Cerrar los detiene.", "Closing will stop them."))
-        alert.addButton(withTitle: localized("Cerrar", "Close"))
-        alert.addButton(withTitle: localized("Cancelar", "Cancel"))
+            + localized("Closing will stop them.", commands.count)
+        alert.addButton(withTitle: localized("Close"))
+        alert.addButton(withTitle: localized("Cancel"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 }
@@ -118,11 +115,11 @@ extension TerminalTabController {
         field.placeholderString = activePane?.title
 
         let alert = NSAlert()
-        alert.messageText = localized("Nombre de la pestaña", "Tab name")
-        alert.informativeText = localized("Déjalo vacío para volver al nombre de la carpeta.", "Leave it empty to go back to the folder name.")
+        alert.messageText = localized("Tab name")
+        alert.informativeText = localized("Leave it empty to go back to the folder name.")
         alert.accessoryView = field
-        alert.addButton(withTitle: localized("Guardar", "Save"))
-        alert.addButton(withTitle: localized("Cancelar", "Cancel"))
+        alert.addButton(withTitle: localized("Save"))
+        alert.addButton(withTitle: localized("Cancel"))
         alert.window.initialFirstResponder = field
         alert.beginSheetModal(for: window) { [weak self] response in
             guard let self, response == .alertFirstButtonReturn else { return }

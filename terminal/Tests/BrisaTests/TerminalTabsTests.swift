@@ -67,7 +67,7 @@ final class TerminalTabsTests: XCTestCase {
             let menu = try XCTUnwrap(button.menu(for: event))
             XCTAssertTrue(host.selectedTab === first)
             XCTAssertEqual(menu.items.count, 5)
-            XCTAssertEqual(menu.items[0].title, localized("Renombrar pestaña…", "Rename Tab…"))
+            XCTAssertEqual(menu.items[0].title, localized("Rename Tab…"))
             XCTAssertTrue(menu.items[4].isEnabled)
             let colors = try XCTUnwrap(menu.items[1].submenu)
             XCTAssertEqual(colors.items.count, TabColor.names.count + 1)

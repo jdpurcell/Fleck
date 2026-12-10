@@ -43,7 +43,7 @@ cp -R Resources/shell $app/Contents/Resources/shell
 cp -R Resources/bin $app/Contents/Resources/bin
 cp -R Resources/fonts $app/Contents/Resources/fonts
 cp Resources/Fleck.icns $app/Contents/Resources/Fleck.icns
-cp -R Resources/en.lproj Resources/es.lproj $app/Contents/Resources/
+cp -R Sources/Brisa/Resources/*.lproj $app/Contents/Resources/
 cp -R Resources/licenses $app/Contents/Resources/licenses
 for resource_bundle in $products/*.bundle(N); do
   cp -R $resource_bundle $app/Contents/Resources/
@@ -54,6 +54,7 @@ cat > $app/Contents/Info.plist <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleName</key><string>Fleck</string>
   <key>CFBundleDisplayName</key><string>Fleck</string>
   <key>CFBundleIdentifier</key><string>com.jdpurcell.fleck</string>
@@ -98,13 +99,13 @@ cat > $app/Contents/Info.plist <<PLIST
       <key>NSRequiredContext</key><dict/>
     </dict>
   </array>
-  <key>NSAppleEventsUsageDescription</key><string>Un programa que corre en Fleck quiere controlar otra app.</string>
-  <key>NSMicrophoneUsageDescription</key><string>Un programa que corre en Fleck quiere usar el micrófono.</string>
-  <key>NSCameraUsageDescription</key><string>Un programa que corre en Fleck quiere usar la cámara.</string>
-  <key>NSContactsUsageDescription</key><string>Un programa que corre en Fleck quiere leer tus contactos.</string>
-  <key>NSCalendarsUsageDescription</key><string>Un programa que corre en Fleck quiere leer tus calendarios.</string>
-  <key>NSLocationUsageDescription</key><string>Un programa que corre en Fleck quiere tu ubicación.</string>
-  <key>NSPhotoLibraryUsageDescription</key><string>Un programa que corre en Fleck quiere leer tus fotos.</string>
+  <key>NSAppleEventsUsageDescription</key><string>A program running in Fleck wants to control another app.</string>
+  <key>NSMicrophoneUsageDescription</key><string>A program running in Fleck wants to use the microphone.</string>
+  <key>NSCameraUsageDescription</key><string>A program running in Fleck wants to use the camera.</string>
+  <key>NSContactsUsageDescription</key><string>A program running in Fleck wants to read your contacts.</string>
+  <key>NSCalendarsUsageDescription</key><string>A program running in Fleck wants to read your calendars.</string>
+  <key>NSLocationUsageDescription</key><string>A program running in Fleck wants to access your location.</string>
+  <key>NSPhotoLibraryUsageDescription</key><string>A program running in Fleck wants to read your photos.</string>
 </dict>
 </plist>
 PLIST
@@ -121,7 +122,7 @@ fi
 if [[ -n $identity ]]; then
   codesign --force --options runtime --timestamp \
     --entitlements Resources/Fleck.entitlements --sign $identity $app
-  echo "firmada con: $identity"
+  echo "Signed with: $identity"
 
   notary_profile=${BRISA_NOTARY_PROFILE:-fleck}
   if [[ $identity == "Developer ID Application:"* && ${BRISA_SKIP_NOTARIZE:-0} != 1 ]]; then
@@ -129,17 +130,17 @@ if [[ -n $identity ]]; then
       archive=$project_root/dist/Fleck-notarize.zip
       rm -f $archive
       /usr/bin/ditto -c -k --keepParent $app $archive
-      echo "enviando a notarizar…"
+      echo "Submitting for notarization…"
       xcrun notarytool submit $archive --keychain-profile $notary_profile --wait
       rm -f $archive
       xcrun stapler staple $app
       spctl -a -vv $app
     else
-      echo "sin notarizar: falta el perfil '$notary_profile' (xcrun notarytool store-credentials $notary_profile …)"
+      echo "Not notarized: missing profile '$notary_profile' (xcrun notarytool store-credentials $notary_profile …)"
     fi
   fi
 else
   codesign --force --deep --sign - $app
-  echo "firmada ad-hoc: no hay certificado"
+  echo "Signed ad hoc: no certificate"
 fi
 echo $app

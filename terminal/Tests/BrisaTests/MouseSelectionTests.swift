@@ -504,7 +504,7 @@ final class MouseSelectionTests: XCTestCase {
         // Run the actual Git-refresh callback after a selection has been restored.
         terminal.send(txt: "\u{3}")
         terminal.send(txt: """
-        source "$BRISA_TEST_ZSH/prompt.zsh"; _brisa_git_close; _brisa_git_start() { :; }; _brisa_prompt_build() { :; }; functions[_brisa_test_git_ready]=$functions[_brisa_git_ready]; _brisa_git_ready() { _brisa_test_git_ready "$@"; print -rn ready > "$BRISA_TEST_REFRESH"; }; PS1='> '; _brisa_marker_precmd; exec {_brisa_git_fd}< <(for i in {1..250}; do [[ -e "$BRISA_TEST_TRIGGER" ]] && break; sleep 0.02; done; print -r -- '## main'); zle -F $_brisa_git_fd _brisa_git_ready
+        source "$BRISA_TEST_ZSH/../shell/localization.zsh"; source "$BRISA_TEST_ZSH/prompt.zsh"; _brisa_git_close; _brisa_git_start() { :; }; _brisa_prompt_build() { :; }; functions[_brisa_test_git_ready]=$functions[_brisa_git_ready]; _brisa_git_ready() { _brisa_test_git_ready "$@"; print -rn ready > "$BRISA_TEST_REFRESH"; }; PS1='> '; _brisa_marker_precmd; exec {_brisa_git_fd}< <(for i in {1..250}; do [[ -e "$BRISA_TEST_TRIGGER" ]] && break; sleep 0.02; done; print -r -- '## main'); zle -F $_brisa_git_fd _brisa_git_ready
 
         """)
         terminal.send(txt: "echo abc\u{1d}")

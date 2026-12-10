@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Fleck",
+    defaultLocalization: "en",
     platforms: [.macOS(.v13)],
     dependencies: [
         .package(url: "https://github.com/migueldeicaza/SwiftTerm", from: "1.2.0")
@@ -11,7 +12,8 @@ let package = Package(
         .executableTarget(
             name: "Brisa",
             dependencies: [.product(name: "SwiftTerm", package: "SwiftTerm")],
-            path: "Sources/Brisa"
+            path: "Sources/Brisa",
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "BrisaTests",

@@ -361,7 +361,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         feed(text: text)
         // Keep the separator out of copied command output, without adding a
         // navigable prompt or arming historical input for mouse editing.
-        let note = localized("sesión restaurada", "session restored")
+        let note = localized("session restored")
         feed(text: "\u{1b}[0m\r\n\u{1b}]133;P;k=c\u{7}\u{1b}[2m── \(note) ──\u{1b}[0m\r\n\u{1b}]133;C\u{7}")
         let metadata = saved.rows.filter { $0.annotations.marks.contains { $0.role == .initial } }.map(\.annotations)
         readTerminal { terminal in
@@ -673,10 +673,10 @@ final class BrisaTerminalView: LocalProcessTerminalView {
         let shownChangeCount = pasteboard.changeCount
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = localized("¿Pegar este texto?", "Paste this text?")
+        alert.messageText = localized("Paste this text?")
         alert.informativeText = "\(risk)\n\n\(BrisaTerminalView.pastePreview(of: text))"
-        alert.addButton(withTitle: localized("Pegar", "Paste"))
-        alert.addButton(withTitle: localized("Cancelar", "Cancel"))
+        alert.addButton(withTitle: localized("Paste"))
+        alert.addButton(withTitle: localized("Cancel"))
         alert.beginSheetModal(for: window) { [weak self] response in
             guard response == .alertFirstButtonReturn else { return }
             guard NSPasteboard.general.changeCount == shownChangeCount else {
@@ -739,16 +739,16 @@ final class BrisaTerminalView: LocalProcessTerminalView {
 
         var reasons: [String] = []
         if textLines.count > 1 {
-            reasons.append(localized("Tiene \(textLines.count) líneas; cada salto de línea puede ejecutar un comando.", "It has \(textLines.count) lines; each line break can run a command."))
+            reasons.append(localized("It has %ld lines; each line break can run a command.", textLines.count))
         }
         if joined.unicodeScalars.contains(where: { $0.value < 0x20 && $0.value != 0x0a && $0.value != 0x09 }) {
-            reasons.append(localized("Contiene caracteres de control.", "It contains control characters."))
+            reasons.append(localized("It contains control characters."))
         }
         if joined.range(of: #"(^|[\s;&|])sudo(\s|$)"#, options: .regularExpression) != nil {
-            reasons.append(localized("Contiene sudo.", "It contains sudo."))
+            reasons.append(localized("It contains sudo."))
         }
         if joined.range(of: #"\brm\s+-[a-zA-Z]*[rf]"#, options: .regularExpression) != nil {
-            reasons.append(localized("Contiene un borrado con rm.", "It contains a deletion with rm."))
+            reasons.append(localized("It contains a deletion with rm."))
         }
         return reasons.isEmpty ? nil : reasons.joined(separator: " ")
     }
@@ -1188,30 +1188,30 @@ final class BrisaTerminalView: LocalProcessTerminalView {
             menu.addItem(item)
         }
 
-        add(localized("Copiar", "Copy"), enabled: selectionActive) { [weak self] in
+        add(localized("Copy"), enabled: selectionActive) { [weak self] in
             guard let self else { return }
             self.copy(self)
         }
-        add(localized("Pegar", "Paste")) { [weak self] in
+        add(localized("Paste")) { [weak self] in
             guard let self else { return }
             self.paste(self)
         }
-        add(localized("Seleccionar todo", "Select All")) { [weak self] in
+        add(localized("Select All")) { [weak self] in
             self?.selectAll(nil)
         }
 
         if let clickedToken {
             menu.addItem(.separator())
             if clickedToken.contains("://") {
-                add(localized("Abrir enlace", "Open Link")) { [weak self] in
+                add(localized("Open Link")) { [weak self] in
                     self?.onOpenLinkRequest?(clickedToken)
                 }
-                add(localized("Copiar enlace", "Copy Link")) {
+                add(localized("Copy Link")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(clickedToken, forType: .string)
                 }
             } else {
-                add(localized("Abrir ruta", "Open Path")) { [weak self] in
+                add(localized("Open Path")) { [weak self] in
                     self?.onOpenPathRequest?(clickedToken)
                 }
             }
@@ -1223,19 +1223,19 @@ final class BrisaTerminalView: LocalProcessTerminalView {
             let header = NSMenuItem(title: shown, action: nil, keyEquivalent: "")
             header.isEnabled = false
             menu.addItem(header)
-            add(localized("Copiar comando", "Copy Command"), enabled: record.fullText != nil) {
+            add(localized("Copy Command"), enabled: record.fullText != nil) {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(record.fullText ?? "", forType: .string)
             }
-            add(localized("Volver a ejecutar", "Run Again"), enabled: record.fullText != nil && isAtPrompt) { [weak self] in
+            add(localized("Run Again"), enabled: record.fullText != nil && isAtPrompt) { [weak self] in
                 self?.onRunCommandRequest?(record.fullText ?? "")
             }
             let hasOutput = outputRows(of: record) != nil
-            add(localized("Copiar salida", "Copy Output"), enabled: hasOutput) { [weak self] in
+            add(localized("Copy Output"), enabled: hasOutput) { [weak self] in
                 guard let self, self.selectOutput(of: record) else { return }
                 self.copy(self)
             }
-            add(localized("Seleccionar salida", "Select Output"), enabled: hasOutput) { [weak self] in
+            add(localized("Select Output"), enabled: hasOutput) { [weak self] in
                 _ = self?.selectOutput(of: record)
             }
         }
@@ -1342,7 +1342,7 @@ final class BrisaTerminalView: LocalProcessTerminalView {
 
     override func accessibilityRoleDescription() -> String? { "terminal" }
 
-    override func accessibilityLabel() -> String? { localized("Terminal", "Terminal") }
+    override func accessibilityLabel() -> String? { localized("Terminal") }
 
     override func accessibilityValue() -> Any? { accessibleText }
 

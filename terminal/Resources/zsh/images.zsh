@@ -2,20 +2,14 @@ imgcat() {
   emulate -L zsh
   local file
   if (( $# == 0 )); then
-    if [[ ${FLECK_LANGUAGE:-en} == es ]]; then
-      print -u2 "uso: imgcat archivo.png [más archivos]"
-    else
-      print -u2 "usage: imgcat file.png [more files]"
-    fi
+    _fleck_message 'usage: imgcat file.png [more files]'
+    print -u2 -r -- "$REPLY"
     return 1
   fi
   for file in "$@"; do
     if [[ ! -r $file ]]; then
-      if [[ ${FLECK_LANGUAGE:-en} == es ]]; then
-        print -u2 "imgcat: no se puede leer $file"
-      else
-        print -u2 "imgcat: cannot read $file"
-      fi
+      _fleck_message 'imgcat: cannot read %s'
+      builtin printf "$REPLY\n" "$file" >&2
       continue
     fi
     builtin printf '\e]1337;File=inline=1;preserveAspectRatio=1;size=%d:%s\a\n' \

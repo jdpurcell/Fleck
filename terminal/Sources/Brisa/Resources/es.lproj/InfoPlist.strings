@@ -1,0 +1,8 @@
+/* macOS permission prompts use the system-selected app language. */
+"NSAppleEventsUsageDescription" = "Un programa que corre en Fleck quiere controlar otra app.";
+"NSMicrophoneUsageDescription" = "Un programa que corre en Fleck quiere usar el micrófono.";
+"NSCameraUsageDescription" = "Un programa que corre en Fleck quiere usar la cámara.";
+"NSContactsUsageDescription" = "Un programa que corre en Fleck quiere leer tus contactos.";
+"NSCalendarsUsageDescription" = "Un programa que corre en Fleck quiere leer tus calendarios.";
+"NSLocationUsageDescription" = "Un programa que corre en Fleck quiere tu ubicación.";
+"NSPhotoLibraryUsageDescription" = "Un programa que corre en Fleck quiere leer tus fotos.";

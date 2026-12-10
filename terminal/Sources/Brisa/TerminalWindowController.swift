@@ -209,14 +209,14 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
         guard tabs.contains(where: { $0 === tab }) else { return nil }
         let menu = NSMenu()
         menu.autoenablesItems = false
-        menu.addItem(ClosureMenuItem(title: localized("Renombrar pestaña…", "Rename Tab…")) { [weak self, weak tab] in
+        menu.addItem(ClosureMenuItem(title: localized("Rename Tab…")) { [weak self, weak tab] in
             guard let self, let tab else { return }
             self.select(tab)
             tab.promptForTabName()
         })
-        let colors = NSMenu(title: localized("Color de pestaña", "Tab Color"))
+        let colors = NSMenu(title: localized("Tab Color"))
         colors.autoenablesItems = false
-        let none = ClosureMenuItem(title: localized("Ninguno", "None")) { [weak tab] in tab?.setTabColor(named: nil) }
+        let none = ClosureMenuItem(title: localized("None", table: "TabColors")) { [weak tab] in tab?.setTabColor(named: nil) }
         none.state = tab.tabColorName == nil ? .on : .off
         colors.addItem(none)
         for name in TabColor.names {
@@ -231,10 +231,10 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
         colorItem.submenu = colors
         menu.addItem(colorItem)
         menu.addItem(.separator())
-        menu.addItem(ClosureMenuItem(title: localized("Cerrar pestaña", "Close Tab")) { [weak self, weak tab] in
+        menu.addItem(ClosureMenuItem(title: localized("Close Tab")) { [weak self, weak tab] in
             if let tab { self?.closeTab(tab) }
         })
-        let others = ClosureMenuItem(title: localized("Cerrar otras pestañas", "Close Other Tabs")) { [weak self, weak tab] in
+        let others = ClosureMenuItem(title: localized("Close Other Tabs")) { [weak self, weak tab] in
             if let tab { self?.closeOtherTabs(keeping: tab) }
         }
         others.isEnabled = tabs.count > 1
@@ -506,11 +506,11 @@ private final class TerminalTabBar: NSView {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        newButton.image = NSImage(systemSymbolName: "plus", accessibilityDescription: localized("Nueva pestaña", "New Tab"))
+        newButton.image = NSImage(systemSymbolName: "plus", accessibilityDescription: localized("New Tab"))
         newButton.isBordered = false
         newButton.target = self
         newButton.action = #selector(newTab)
-        newButton.toolTip = localized("Nueva pestaña", "New Tab")
+        newButton.toolTip = localized("New Tab")
         identifier = NSUserInterfaceItemIdentifier("terminal-tab-bar")
         registerForDraggedTypes([Self.dragType])
         insertionMarker.wantsLayer = true
@@ -659,7 +659,7 @@ private final class TerminalTabBar: NSView {
         if dragLocation != nil { updateInsertionMarker() }
         newButton.contentTintColor = config.foreground.withAlphaComponent(0.65)
         newButton.hoverBackgroundColor = config.foreground.withAlphaComponent(0.1)
-        newButton.toolTip = localized("Nueva pestaña", "New Tab")
+        newButton.toolTip = localized("New Tab")
         let strip = newButton.superview?.bounds.size ?? viewport
         newButton.frame = vertical
             ? NSRect(x: 6, y: min(6 + CGFloat(tabs.count) * (height + 4), max(0, strip.height - 40)),
@@ -698,7 +698,7 @@ private final class TerminalTabRow: NSView, NSDraggingSource {
         selectButton.target = self
         selectButton.action = #selector(selectTab)
         closeButton.isBordered = false
-        closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: localized("Cerrar pestaña", "Close Tab"))
+        closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: localized("Close Tab"))
         closeButton.imageScaling = .scaleProportionallyDown
         closeButton.target = self
         closeButton.action = #selector(closeTab)
@@ -851,7 +851,7 @@ private final class TerminalTabRow: NSView, NSDraggingSource {
         foreground = config.foreground
         updateAppearance()
         closeButton.contentTintColor = config.foreground.withAlphaComponent(0.5)
-        closeButton.toolTip = localized("Cerrar pestaña", "Close Tab")
+        closeButton.toolTip = localized("Close Tab")
         closeButton.hoverBackgroundColor = config.foreground.withAlphaComponent(0.13)
         if accessory !== tab.tabAccessory {
             accessory?.removeFromSuperview()
@@ -941,8 +941,8 @@ private final class SidebarResizeHandle: NSView {
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         setAccessibilityRole(.splitter)
-        setAccessibilityLabel(localized("Ancho de las pestañas", "Tab sidebar width"))
-        toolTip = localized("Arrastra para ajustar el ancho. Doble clic para restablecer.", "Drag to resize. Double-click to reset.")
+        setAccessibilityLabel(localized("Tab sidebar width"))
+        toolTip = localized("Drag to resize. Double-click to reset.")
     }
 
     required init?(coder: NSCoder) { nil }

@@ -82,7 +82,7 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
 
     var runningCommandDescription: String? {
         guard terminal.commandIsRunning else { return nil }
-        return terminal.runningCommand.isEmpty ? localized("un comando", "a command") : terminal.runningCommand
+        return terminal.runningCommand.isEmpty ? localized("a command") : terminal.runningCommand
     }
     weak var owner: PaneOwner?
     private(set) var currentDirectory: String?
@@ -260,8 +260,8 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
     private func announceCommandResult(exitStatus: Int) {
         guard NSWorkspace.shared.isVoiceOverEnabled else { return }
         let status = exitStatus == 0
-            ? localized("Comando terminado", "Command finished")
-            : localized("Comando falló, código \(exitStatus)", "Command failed, code \(exitStatus)")
+            ? localized("Command finished")
+            : localized("Command failed, code %ld", exitStatus)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
             guard let self else { return }
             let lastLine = self.terminal.lastAccessibleLine.map { ". " + $0 } ?? ""

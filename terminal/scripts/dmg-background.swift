@@ -97,8 +97,7 @@ func draw(_ text: String, fontSize: CGFloat, alpha: CGFloat, centerX: CGFloat, b
     CTLineDraw(line, context)
 }
 
-draw("Arrastra Fleck a Aplicaciones", fontSize: 15, alpha: 0.96, centerX: size.width / 2, baseline: 74)
-draw("Drag Fleck to Applications", fontSize: 12, alpha: 0.72, centerX: size.width / 2, baseline: 52)
+draw("Drag Fleck to Applications", fontSize: 15, alpha: 0.96, centerX: size.width / 2, baseline: 74)
 
 guard let image = context.makeImage(),
       let destination = CGImageDestinationCreateWithURL(outputURL as CFURL, "public.png" as CFString, 1, nil) else { exit(1) }

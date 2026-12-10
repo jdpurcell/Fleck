@@ -76,7 +76,7 @@ Fleck busca versiones nuevas una vez al día; se desactiva con `check_for_update
 
 - Cuatro temas incluidos (Bruma, Tinta, Grafito, Papel). Sigue el modo claro u oscuro del sistema con un tema para cada uno.
 - Importa temas de iTerm2 (`.itermcolors`), Ghostty y base16; se guardan en `~/.config/fleck/themes/`.
-- Ajustes (Cmd+,) para tema, los 16 colores ANSI, fuente, cursor, opacidad, atajos, snippets e idioma de la interfaz (español o inglés). Todo se guarda en `~/.config/fleck/config.json`, que se recarga solo al editarlo.
+- Ajustes (Cmd+,) para tema, los 16 colores ANSI, fuente, cursor, opacidad, atajos, snippets e idioma de la interfaz. Todo se guarda en `~/.config/fleck/config.json`, que se recarga solo al editarlo.
 - Los perfiles dan a una pestaña su propio tema, fuente, comando inicial y carpeta, elegidos a mano o al entrar en una carpeta.
 - Los snippets son comandos guardados que lanzas desde la paleta o con un atajo.
 - Opción como Meta, copiar al seleccionar, estilo de campana y renderizado por GPU con Metal (experimental).

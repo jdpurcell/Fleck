@@ -38,6 +38,7 @@ final class CompletionPopupTests: XCTestCase {
         source "$BRISA_TEST_ZSH/selection.zsh"
         source "$BRISA_TEST_ZSH/vendor/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
         source "$BRISA_TEST_ZSH/markers.zsh"
+        source "$BRISA_TEST_ZSH/../shell/localization.zsh"
         source "$BRISA_TEST_ZSH/completion.zsh"
         source "$BRISA_TEST_ZSH/completion-popup.zsh"
         _brisa_test_descriptions() { local -a values=(alpha beta alpine) descriptions=('alpha -- First 50%; value' 'beta -- Second' 'alpine -- Mountain'); compadd -ld descriptions -- "${values[@]}"; }

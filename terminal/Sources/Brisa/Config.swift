@@ -202,11 +202,11 @@ struct Config {
         var entries: [String: String] = [:]
         for (chord, value) in keys {
             guard let normalized = Chord.validated(chord) else {
-                problems.append(localized("Atajo \(chord): combinación no reconocida.", "Shortcut \(chord): unrecognized combination."))
+                problems.append(localized("Shortcut %@: unrecognized combination.", chord))
                 continue
             }
             guard let text = value as? String else {
-                problems.append(localized("Atajo \(chord): el valor debe ser texto.", "Shortcut \(chord): the value must be text."))
+                problems.append(localized("Shortcut %@: the value must be text.", chord))
                 continue
             }
             if text == "none" || KeyAction(parsing: text) != nil {
@@ -504,7 +504,7 @@ struct Config {
             let data = try Data(contentsOf: fileURL)
             guard let parsed = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
                 fileOnDiskIsUnreadable = true
-                return (config, localized("El archivo debe contener un objeto JSON.", "The file must contain a JSON object."))
+                return (config, localized("The file must contain a JSON object."))
             }
             root = parsed
             fileOnDiskIsUnreadable = false
@@ -519,14 +519,14 @@ struct Config {
         config.language = languageName.flatMap(Language.init(rawValue:)) ?? .system
         Localization.language = config.language
         if let languageName, Language(rawValue: languageName) == nil {
-            problems.append(localized("language debe ser system, es o en.", "language must be system, es or en."))
+            problems.append(localized("language must be one of: %@.", Language.allCases.map(\.rawValue).joined(separator: ", ")))
         }
 
         if let font = root["font"] as? [String: Any] {
             if let family = font["family"] as? String { config.fontFamily = family }
             if let size = font["size"] as? Double, size >= 6, size <= 72 { config.fontSize = CGFloat(size) }
             if !config.fontFamily.isEmpty, resolveFont(family: config.fontFamily, size: 12) == nil {
-                problems.append(localized("Fuente no encontrada: \(config.fontFamily)", "Font not found: \(config.fontFamily)"))
+                problems.append(localized("Font not found: %@", config.fontFamily))
             }
         }
         if let theme = root["theme"] as? [String: Any] {
@@ -539,7 +539,7 @@ struct Config {
                 if colors.count == 16 {
                     config.ansiHex = colors.map(hexString)
                 } else {
-                    problems.append(localized("theme.ansi necesita 16 colores hexadecimales.", "theme.ansi needs 16 hexadecimal colors."))
+                    problems.append(localized("theme.ansi needs 16 hexadecimal colors."))
                 }
             }
         }
@@ -555,7 +555,7 @@ struct Config {
             if cursorShapes.contains(shape) {
                 config.cursorShape = shape
             } else {
-                problems.append(localized("cursor_shape debe ser bar, block o underline.", "cursor_shape must be bar, block or underline."))
+                problems.append(localized("cursor_shape must be bar, block or underline."))
             }
         }
         if let blinks = root["cursor_blinks"] as? Bool { config.cursorBlinks = blinks }
@@ -574,7 +574,7 @@ struct Config {
                 config[keyPath: keyPath] = value
             } else {
                 let list = allowed.joined(separator: ", ")
-                problems.append(localized("\(key) debe ser uno de: \(list).", "\(key) must be one of: \(list)."))
+                problems.append(localized("%1$@ must be one of: %2$@.", key, list))
             }
         }
         choice("completion_style", among: completionStyles, into: \.completionStyle)
@@ -599,7 +599,7 @@ struct Config {
             if shell.isEmpty || FileManager.default.isExecutableFile(atPath: shell) {
                 config.shell = shell
             } else {
-                problems.append(localized("shell no es un ejecutable: \(shell)", "shell is not an executable: \(shell)"))
+                problems.append(localized("shell is not an executable: %@", shell))
             }
         }
         if let checks = root["check_for_updates"] as? Bool { config.checkForUpdates = checks }
