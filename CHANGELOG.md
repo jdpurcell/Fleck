@@ -2,6 +2,17 @@
 
 All notable changes to Fleck are documented here. Entries before 0.6.1 describe upstream Brisa releases. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-25
+
+### Added
+
+- Confirmation before closing a window with multiple tabs, enabled by default. Quitting skips this confirmation; running-command warnings still apply.
+
+### Fixed
+
+- Selecting text in scrollback no longer jumps to the input cursor.
+- Stray `%` markers after session restore, caused by shells starting before tabs and splits reached their final sizes.
+
 ## [1.0.0] - 2026-12-09
 
 ### Added

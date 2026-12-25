@@ -3,7 +3,7 @@ set -euo pipefail
 
 project_root=${0:A:h:h}
 app=$project_root/dist/Fleck.app
-version=1.0.0
+version=1.0.1
 build_number=${FLECK_BUILD_NUMBER:-$(date +%Y%m%d%H%M)}
 minimum_macos=13.0
 
