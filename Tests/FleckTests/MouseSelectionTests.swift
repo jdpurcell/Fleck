@@ -576,6 +576,27 @@ final class MouseSelectionTests: XCTestCase {
         XCTAssertTrue(waitUntil {
             terminal.terminalStateSnapshot().visibleRows.contains { $0.text.contains("scroll-fill-50") }
         })
+        // Clearing the shell's region must not scroll historical output to the caret.
+        _ = try prepareInput("echo alpha beta gamma")
+        try? FileManager.default.removeItem(at: result)
+        terminal.send(txt: "\u{1b}[7773~5;10;\u{1d}")
+        try require { (try? String(contentsOf: result, encoding: .utf8)) == "echo alpha beta gamma" }
+        terminal.scrollUp(lines: 10)
+        let historyTop = terminal.terminalStateSnapshot().viewportRow
+        let historyRow = try XCTUnwrap(terminal.terminalStateSnapshot().visibleRows.first {
+            $0.text.contains("scroll-fill-")
+        })
+        terminal.mouseDown(with: try event(.leftMouseDown, column: 0, row: historyRow.row, clicks: 1))
+        XCTAssertEqual(terminal.terminalStateSnapshot().viewportRow, historyTop)
+        terminal.mouseDragged(with: try event(.leftMouseDragged, column: 6, row: historyRow.row, clicks: 0))
+        terminal.mouseUp(with: try event(.leftMouseUp, column: 6, row: historyRow.row, clicks: 0))
+        try require { terminal.shellInputSnapshot == "echo alpha beta gamma" }
+        XCTAssertEqual(terminal.terminalStateSnapshot().viewportRow, historyTop)
+        XCTAssertEqual(terminal.getSelection(), "scroll")
+        // The old editable selection was cleared, so typing must not replace alpha.
+        terminal.send(txt: "X\u{1d}")
+        try require { (try? String(contentsOf: result, encoding: .utf8)) == "echo alphaX beta gamma" }
+
         for (clicks, extraRows, expected) in [
             (1, 0, "git push --fX"), (1, 2, "git push --fX"),
             (2, 0, "git push X"), (2, 2, "git push X"),

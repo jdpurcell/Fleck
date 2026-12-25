@@ -780,7 +780,8 @@ final class FleckTerminalView: LocalProcessTerminalView {
         // selects output. An empty range clears ZLE's region without moving its caret.
         if !mouseDownExtendsShellSelection, !mouseDownSelectsAllShellInput, supportsShellCursorMoves, isAtPrompt,
            viewportSnapshot()?.mouseIsReported == false {
-            send(Array("\u{1b}[7773~0;0;".utf8))
+            // This is bookkeeping, not typed input: preserve the scrollback viewport.
+            process.send(data: Array("\u{1b}[7773~0;0;".utf8)[...])
         }
         super.mouseDown(with: event)
         onFocusRequest?()
