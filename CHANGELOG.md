@@ -12,6 +12,7 @@ All notable changes to Fleck are documented here. Entries before 0.6.1 describe 
 ### Changed
 
 - Session restore preserves text colors, formatting, wrapped lines, error bars, prompt navigation, and per-command actions. Screen text saved by older versions is not restored; saved tabs and folders remain compatible.
+- Redesigned Settings with sidebar navigation and a resizable window.
 - Parent paths in tab titles are dimmed so the final directory name stands out, including when the path is truncated.
 
 ### Fixed
