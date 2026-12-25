@@ -207,6 +207,12 @@ final class TerminalTabController: NSObject, NSSplitViewDelegate, PaneOwner {
         container.subviews.first.map(visit)
     }
 
+    func startShells() {
+        guard let window else { return }
+        window.contentView?.layoutSubtreeIfNeeded()
+        panes.forEach { $0.startShell() }
+    }
+
     func split(sideBySide: Bool, directory: String? = nil, initialCommand: String? = nil) {
         unzoom()
         guard let current = activePane, let parent = current.superview else { return }
@@ -236,6 +242,7 @@ final class TerminalTabController: NSObject, NSSplitViewDelegate, PaneOwner {
 
         focus(newPane)
         onStateChange?()
+        DispatchQueue.main.async { [weak self] in self?.startShells() }
     }
 
     func closeActivePane() {

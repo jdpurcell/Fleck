@@ -151,6 +151,9 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
         tab.container.autoresizingMask = [.width, .height]
         content.addSubview(tab.container)
         select(tab)
+        // Finish attaching restored tabs and applying their layout before a
+        // shell can draw a prompt using an intermediate terminal size.
+        DispatchQueue.main.async { [weak tab] in tab?.startShells() }
     }
 
     func select(_ tab: TerminalTabController) {

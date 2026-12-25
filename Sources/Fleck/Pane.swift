@@ -106,6 +106,7 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
 
     private var config: Config
     private var processIsRunning = false
+    private var shellStartupPending = true
 
     var isDimmed = false {
         didSet { terminal.alphaValue = isDimmed ? 0.55 : 1 }
@@ -203,7 +204,12 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
         if let scrollbackID {
             restoreScrollback(id: scrollbackID)
         }
-        startShell(in: directory)
+    }
+
+    func startShell() {
+        guard shellStartupPending else { return }
+        shellStartupPending = false
+        startShell(in: currentDirectory)
         if !hasShellIntegration, let command = pendingInitialCommand {
             pendingInitialCommand = nil
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
@@ -404,6 +410,7 @@ final class Pane: NSView, LocalProcessTerminalViewDelegate {
     }
 
     func terminate() {
+        shellStartupPending = false
         guard processIsRunning else { return }
         processIsRunning = false
         terminal.terminate()

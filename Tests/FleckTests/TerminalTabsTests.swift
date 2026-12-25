@@ -4,6 +4,17 @@ import XCTest
 
 final class TerminalTabsTests: XCTestCase {
     @MainActor
+    private func waitForShells(in host: TerminalWindowController,
+                               file: StaticString = #filePath, line: UInt = #line) throws {
+        func started() -> Bool { host.tabs.flatMap(\.panes).allSatisfy { $0.terminal.process.running } }
+        let deadline = Date().addingTimeInterval(3)
+        while !started(), Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        }
+        _ = try XCTUnwrap(started() ? true : nil, "Shells must start after layout", file: file, line: line)
+    }
+
+    @MainActor
     func testAccessibleTabsSelectRenameReorderAndCloseInBothLayouts() throws {
         _ = NSApplication.shared
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -189,6 +200,7 @@ final class TerminalTabsTests: XCTestCase {
         host.add(running)
         running.split(sideBySide: true)
         host.add(unprompted)
+        try waitForShells(in: host)
         keeper.activePane?.terminal.feed(text: "\u{1b}]7770;start;keep running\u{7}")
         running.panes[0].terminal.feed(text: "\u{1b}]7770;start;sleep first\u{7}")
         running.panes[1].terminal.feed(text: "\u{1b}]7770;start;sleep second\u{7}")
@@ -232,6 +244,7 @@ final class TerminalTabsTests: XCTestCase {
         let focusedPane = try XCTUnwrap(first.activePane)
         let firstProcess = focusedPane.terminal.process
         host.add(second)
+        try waitForShells(in: host)
         XCTAssertTrue(host.selectedTab === second)
         XCTAssertTrue(first.container.isHidden)
         XCTAssertTrue(first.activePane === focusedPane)
@@ -430,6 +443,7 @@ final class TerminalTabsTests: XCTestCase {
             defer { host.window?.close() }
             let first = TerminalTabController(layout: .pane(directory: "/tmp"), config: config)
             host.add(first)
+            try waitForShells(in: host)
             let window = try XCTUnwrap(host.window)
             let content = try XCTUnwrap(first.container.superview)
             func assertHidden(_ hidden: Bool, file: StaticString = #filePath, line: UInt = #line) {
@@ -470,6 +484,7 @@ final class TerminalTabsTests: XCTestCase {
                 host.add(tab)
                 return tab
             }
+            try waitForShells(in: host)
             host.select(tabs[1])
             let terminal = try XCTUnwrap(tabs[1].activePane?.terminal)
             let processes = tabs.map { $0.activePane!.terminal.process! }
@@ -753,6 +768,7 @@ final class TerminalTabsTests: XCTestCase {
         let foreground = TerminalTabController(layout: .pane(directory: "/"), config: config)
         host.add(background)
         host.add(foreground)
+        try waitForShells(in: host)
         let process = try XCTUnwrap(background.activePane?.terminal.process)
         process.terminate()
         let deadline = Date().addingTimeInterval(3)

@@ -81,7 +81,14 @@ final class TabPathTitleTests: XCTestCase {
         XCTAssertFalse(config.showFullTabPaths)
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         let tab = TerminalTabController(layout: .pane(directory: home + "/Downloads/ImageFormats/ColorSpace"), config: config)
-        defer { tab.terminate() }
+        let host = TerminalWindowController(config: config, frame: nil, isQuickTerminal: false)
+        defer { host.window?.close() }
+        host.add(tab)
+        let deadline = Date().addingTimeInterval(3)
+        while tab.activePane?.terminal.process.running != true, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        }
+        XCTAssertTrue(tab.activePane?.terminal.process.running == true)
         XCTAssertEqual(tab.title, "ColorSpace")
         config.showFullTabPaths = true
         tab.apply(config)
