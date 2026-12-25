@@ -243,3 +243,8 @@
 "Bell" = "响铃";
 "Follow system light/dark" = "跟随系统浅色/深色模式";
 "Updates" = "更新";
+
+/* Multiple-tab window closing. */
+"Confirm before closing a window with multiple tabs" = "关闭含有多个标签页的窗口前确认";
+"Close this window’s %ld tabs?" = "关闭此窗口的 %ld 个标签页？";
+"This window’s tab setup will not be restored when you reopen Fleck." = "再次打开 Fleck 时，不会恢复此窗口的标签页设置。";

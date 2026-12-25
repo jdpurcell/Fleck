@@ -734,3 +734,8 @@
 
 /* TerminalWindowController.swift: accessibility label for the tab group. */
 "Tabs" = "Pestañas";
+
+/* Multiple-tab window closing. */
+"Confirm before closing a window with multiple tabs" = "Confirmar antes de cerrar una ventana con varias pestañas";
+"Close this window’s %ld tabs?" = "¿Cerrar las %ld pestañas de esta ventana?";
+"This window’s tab setup will not be restored when you reopen Fleck." = "La disposición de pestañas de esta ventana no se restaurará al volver a abrir Fleck.";

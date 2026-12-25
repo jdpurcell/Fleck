@@ -243,3 +243,8 @@
 "Bell" = "ベル";
 "Follow system light/dark" = "システムのライト／ダークに合わせる";
 "Updates" = "アップデート";
+
+/* Multiple-tab window closing. */
+"Confirm before closing a window with multiple tabs" = "複数のタブがあるウインドウを閉じる前に確認";
+"Close this window’s %ld tabs?" = "このウインドウの %ld 個のタブを閉じますか？";
+"This window’s tab setup will not be restored when you reopen Fleck." = "Fleck を再度開いても、このウインドウのタブ構成は復元されません。";

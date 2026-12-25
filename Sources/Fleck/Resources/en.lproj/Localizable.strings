@@ -108,6 +108,9 @@
 /* MainMenu.swift, SettingsWindow.swift, TerminalWindowController.swift */
 "Close Tab" = "Close Tab";
 
+/* WindowFeatures.swift */
+"Close this window’s %ld tabs?" = "Close this window’s %ld tabs?";
+
 /* SettingsWindow.swift */
 "Closing" = "Closing";
 
@@ -131,6 +134,9 @@
 
 /* SettingsWindow.swift */
 "Completion style" = "Completion style";
+
+/* SettingsWindow.swift */
+"Confirm before closing a window with multiple tabs" = "Confirm before closing a window with multiple tabs";
 
 /* SettingsWindow.swift */
 "Confirm before closing while a command is running" = "Confirm before closing while a command is running";
@@ -644,6 +650,9 @@
 
 /* Services.swift */
 "This build has no version." = "This build has no version.";
+
+/* WindowFeatures.swift */
+"This window’s tab setup will not be restored when you reopen Fleck." = "This window’s tab setup will not be restored when you reopen Fleck.";
 
 /* MainMenu.swift, SettingsWindow.swift */
 "Toggle Full Screen" = "Toggle Full Screen";

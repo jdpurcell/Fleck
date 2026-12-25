@@ -243,3 +243,8 @@
 "Bell" = "Cloche";
 "Follow system light/dark" = "Suivre le mode clair/sombre du système";
 "Updates" = "Mises à jour";
+
+/* Multiple-tab window closing. */
+"Confirm before closing a window with multiple tabs" = "Confirmer la fermeture d’une fenêtre avec plusieurs onglets";
+"Close this window’s %ld tabs?" = "Fermer les %ld onglets de cette fenêtre ?";
+"This window’s tab setup will not be restored when you reopen Fleck." = "L’organisation des onglets de cette fenêtre ne sera pas restaurée à la réouverture de Fleck.";

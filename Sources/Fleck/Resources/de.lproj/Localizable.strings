@@ -243,3 +243,8 @@
 "Bell" = "Signalton";
 "Follow system light/dark" = "Hell-/Dunkelmodus des Systems folgen";
 "Updates" = "Updates";
+
+/* Multiple-tab window closing. */
+"Confirm before closing a window with multiple tabs" = "Vor dem Schließen eines Fensters mit mehreren Tabs bestätigen";
+"Close this window’s %ld tabs?" = "Die %ld Tabs dieses Fensters schließen?";
+"This window’s tab setup will not be restored when you reopen Fleck." = "Die Tab-Anordnung dieses Fensters wird beim erneuten Öffnen von Fleck nicht wiederhergestellt.";

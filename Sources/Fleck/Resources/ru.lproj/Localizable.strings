@@ -243,3 +243,8 @@
 "Bell" = "Сигнал";
 "Follow system light/dark" = "Следовать светлому/темному режиму системы";
 "Updates" = "Обновления";
+
+/* Multiple-tab window closing. */
+"Confirm before closing a window with multiple tabs" = "Подтверждать закрытие окна с несколькими вкладками";
+"Close this window’s %ld tabs?" = "Закрыть все вкладки в этом окне (%ld)?";
+"This window’s tab setup will not be restored when you reopen Fleck." = "Набор вкладок этого окна не будет восстановлен при следующем открытии Fleck.";

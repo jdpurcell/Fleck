@@ -423,6 +423,7 @@ struct SettingsView: View {
                 }
             }
             Section(localized("Closing")) {
+                Toggle(localized("Confirm before closing a window with multiple tabs"), isOn: model.binding(\.confirmCloseMultipleTabs))
                 Toggle(localized("Confirm before closing while a command is running"), isOn: model.binding(\.confirmClose))
                 Toggle(localized("Quit when the last window closes"), isOn: model.binding(\.quitOnLastWindowClose))
             }

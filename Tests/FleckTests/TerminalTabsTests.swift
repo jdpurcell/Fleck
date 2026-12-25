@@ -767,6 +767,68 @@ final class TerminalTabsTests: XCTestCase {
     }
 
     @MainActor
+    func testWindowCloseConfirmationsRespectOrderCancellationAndQuit() throws {
+        _ = NSApplication.shared
+        var config = Config()
+        XCTAssertTrue(config.confirmCloseMultipleTabs)
+        config.shell = "/bin/cat"
+        let host = TerminalWindowController(config: config, frame: nil, isQuickTerminal: false)
+        defer { host.window?.close() }
+        let first = TerminalTabController(layout: .pane(directory: "/tmp"), config: config)
+        host.add(first)
+        XCTAssertTrue(host.confirmClosingWindow(confirmTabs: { _ in
+            XCTFail("A single tab must not trigger the multiple-tabs prompt")
+            return false
+        }, confirmCommands: { $0.isEmpty }))
+
+        host.add(TerminalTabController(layout: .pane(directory: "/tmp"), config: config))
+        let terminal = try XCTUnwrap(first.activePane?.terminal)
+        terminal.feed(text: "\u{1b}]7770;start;sleep 60\u{7}")
+        XCTAssertFalse(first.runningCommands.isEmpty)
+        var prompts: [String] = []
+        XCTAssertFalse(host.confirmClosingWindow(confirmTabs: { count in
+            XCTAssertEqual(count, 2)
+            prompts.append("tabs")
+            return false
+        }, confirmCommands: { _ in
+            XCTFail("Canceling the first prompt must stop closing")
+            return true
+        }))
+        XCTAssertEqual(prompts, ["tabs"])
+        XCTAssertEqual(host.tabs.count, 2)
+        for allowCommands in [false, true] {
+            prompts = []
+            XCTAssertEqual(host.confirmClosingWindow(confirmTabs: { _ in
+                prompts.append("tabs")
+                return true
+            }, confirmCommands: { commands in
+                XCTAssertFalse(commands.isEmpty)
+                prompts.append("commands")
+                return allowCommands
+            }), allowCommands)
+            XCTAssertEqual(prompts, ["tabs", "commands"])
+        }
+
+        config.confirmCloseMultipleTabs = false
+        host.apply(config)
+        XCTAssertTrue(host.confirmClosingWindow(confirmTabs: { _ in
+            XCTFail("The multiple-tabs confirmation is disabled")
+            return false
+        }, confirmCommands: { !$0.isEmpty }))
+        config.confirmCloseMultipleTabs = true
+        host.apply(config)
+        // AppDelegate preconfirms tabs only after its quit confirmation succeeds.
+        host.tabs.forEach { $0.closeIsConfirmed = true }
+        XCTAssertTrue(host.confirmClosingWindow(confirmTabs: { _ in
+            XCTFail("Quitting must skip the multiple-tabs confirmation")
+            return false
+        }, confirmCommands: { _ in
+            XCTFail("Quitting already confirmed running commands")
+            return false
+        }))
+    }
+
+    @MainActor
     func testClosingWindowTerminatesAllTabsAndQuickTerminalStaysSeparate() {
         var config = Config()
         config.shell = "/bin/cat"

@@ -24,6 +24,7 @@ struct Config {
     var cursorShape = "bar"
     var cursorBlinks = true
     var confirmClose = true
+    var confirmCloseMultipleTabs = true
     var confirmRiskyPaste = true
     var quitOnLastWindowClose = false
     var quickTerminalHotkey = "ctrl+opt+space"
@@ -297,6 +298,7 @@ struct Config {
             "cursor_shape": cursorShape,
             "cursor_blinks": cursorBlinks,
             "confirm_close": confirmClose,
+            "confirm_close_multiple_tabs": confirmCloseMultipleTabs,
             "confirm_risky_paste": confirmRiskyPaste,
             "quit_on_last_window_close": quitOnLastWindowClose,
             "quick_terminal_hotkey": quickTerminalHotkey,
@@ -560,6 +562,7 @@ struct Config {
         }
         if let blinks = root["cursor_blinks"] as? Bool { config.cursorBlinks = blinks }
         if let confirm = root["confirm_close"] as? Bool { config.confirmClose = confirm }
+        if let confirm = root["confirm_close_multiple_tabs"] as? Bool { config.confirmCloseMultipleTabs = confirm }
         if let confirm = root["confirm_risky_paste"] as? Bool { config.confirmRiskyPaste = confirm }
         config.applyQuickTerminalSettings(root)
         if let allowed = root["clipboard_read"] as? Bool { config.clipboardRead = allowed }
@@ -651,6 +654,7 @@ struct Config {
           "tab_sidebar_width": \(Int(defaults.tabSidebarWidth)),
           "cursor_shape": "\(defaults.cursorShape)",
           "cursor_blinks": true,
+          "confirm_close_multiple_tabs": true,
           "language": "system",
           "keys": {
         \(keyLines)

@@ -28,6 +28,16 @@ enum TabColor {
 }
 
 enum CloseConfirmation {
+    static func confirmTabs(count: Int) -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = localized("Close this window’s %ld tabs?", count)
+        alert.informativeText = localized("This window’s tab setup will not be restored when you reopen Fleck.")
+        alert.addButton(withTitle: localized("Cancel"))
+        alert.addButton(withTitle: localized("Close"))
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+
     static func confirm(commands: [String]) -> Bool {
         guard !commands.isEmpty else { return true }
         let alert = NSAlert()

@@ -473,8 +473,16 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
+        confirmClosingWindow()
+    }
+
+    func confirmClosingWindow(confirmTabs: (Int) -> Bool = CloseConfirmation.confirmTabs,
+                              confirmCommands: ([String]) -> Bool = CloseConfirmation.confirm) -> Bool {
+        // Quitting preconfirms all tabs after the app-wide running-command check.
+        guard !tabs.allSatisfy(\.closeIsConfirmed) else { return true }
+        if config.confirmCloseMultipleTabs, tabs.count > 1, !confirmTabs(tabs.count) { return false }
         let commands = tabs.filter { !$0.closeIsConfirmed && $0.config.confirmClose }.flatMap(\.runningCommands)
-        return CloseConfirmation.confirm(commands: commands)
+        return confirmCommands(commands)
     }
 
     func windowWillClose(_ notification: Notification) {

@@ -243,3 +243,8 @@
 "Bell" = "벨";
 "Follow system light/dark" = "시스템 라이트/다크 모드 따르기";
 "Updates" = "업데이트";
+
+/* Multiple-tab window closing. */
+"Confirm before closing a window with multiple tabs" = "탭이 여러 개인 윈도우를 닫기 전에 확인";
+"Close this window’s %ld tabs?" = "이 윈도우의 탭 %ld개를 닫겠습니까?";
+"This window’s tab setup will not be restored when you reopen Fleck." = "Fleck을 다시 열어도 이 윈도우의 탭 구성은 복원되지 않습니다.";
